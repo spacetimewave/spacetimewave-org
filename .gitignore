@@ -30,6 +30,7 @@ dist-ssr
 terraform.tfstate
 terraform.tfstate.backup
 *.tfplan
+prod.tfvars
 
 # Claude
 .claude/settings.local.json
