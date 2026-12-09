@@ -9,6 +9,9 @@ permissions:
 
 env:
   AWS_ROLE_ARN: arn:aws:iam::543634431649:role/pipeline-oidc-role
+  AWS_REGION: eu-west-1
+  OTF_STATE_S3_BUCKET_NAME: spacetimewave-awsorg-otf-prod-euwest1-s3
+  OTF_STATE_S3_FILE_NAME: spacetimewave/aws/org/terraform.tfstate
   OPENTOFU_WORKING_DIR: infrastructure
   OPENTOFU_PLAN_FILE: prod.tfplan
 
@@ -26,14 +29,14 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
+          aws-region: ${{ env.AWS_REGION }}
       - uses: opentofu/setup-opentofu@v2
       - name: Initialize S3 state backend
         run: >-
           tofu init
-          -backend-config="bucket=${{ vars.OTF_STATE_S3_BUCKET_NAME }}"
-          -backend-config="key=${{ vars.OTF_STATE_S3_FILE_NAME }}"
-          -backend-config="region=${{ vars.AWS_REGION }}"
+          -backend-config="bucket=${{ env.OTF_STATE_S3_BUCKET_NAME }}"
+          -backend-config="key=${{ env.OTF_STATE_S3_FILE_NAME }}"
+          -backend-config="region=${{ env.AWS_REGION }}"
         working-directory: ${{ env.OPENTOFU_WORKING_DIR }}
       - name: Validate
         run: tofu validate
@@ -67,14 +70,14 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
+          aws-region: ${{ env.AWS_REGION }}
       - uses: opentofu/setup-opentofu@v2
       - name: Initialize S3 state backend
         run: >-
           tofu init
-          -backend-config="bucket=${{ vars.OTF_STATE_S3_BUCKET_NAME }}"
-          -backend-config="key=${{ vars.OTF_STATE_S3_FILE_NAME }}"
-          -backend-config="region=${{ vars.AWS_REGION }}"
+          -backend-config="bucket=${{ env.OTF_STATE_S3_BUCKET_NAME }}"
+          -backend-config="key=${{ env.OTF_STATE_S3_FILE_NAME }}"
+          -backend-config="region=${{ env.AWS_REGION }}"
         working-directory: ${{ env.OPENTOFU_WORKING_DIR }}
       - name: Apply saved plan
         run: tofu apply -auto-approve "${{ env.OPENTOFU_PLAN_FILE }}"
