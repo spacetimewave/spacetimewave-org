@@ -14,7 +14,10 @@ module "aws_org" {
 module "cloudflare_org" {
   source = "./modules/cloudflare-org"
 
-  account_id = var.cloudflare_account_id
+  account_id  = var.cloudflare_account_id
+  zone_name   = var.cloudflare_zone_name
+  cnames      = var.cloudflare_cnames
+  txt_records = var.cloudflare_txt_records
 }
 
 # -------------------------------------------------- #

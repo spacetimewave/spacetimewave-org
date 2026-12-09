@@ -1,0 +1,26 @@
+data "cloudflare_zone" "domain" {
+  filter = {
+    name = var.zone_name
+  }
+}
+
+resource "cloudflare_dns_record" "cnames" {
+  for_each = { for record in var.cnames : record.name => record }
+
+  zone_id = data.cloudflare_zone.domain.id
+  name    = each.value.name
+  type    = "CNAME"
+  content = each.value.content
+  proxied = each.value.proxied
+  ttl     = each.value.ttl
+}
+
+resource "cloudflare_dns_record" "txt_records" {
+  for_each = { for record in var.txt_records : record.name => record }
+
+  zone_id = data.cloudflare_zone.domain.id
+  name    = each.value.name
+  type    = "TXT"
+  content = each.value.content
+  ttl     = each.value.ttl
+}

@@ -56,6 +56,33 @@ variable "cloudflare_api_token" {
   sensitive   = true
 }
 
+variable "cloudflare_zone_name" {
+  description = "Cloudflare zone name containing the DNS records to manage."
+  type        = string
+}
+
+variable "cloudflare_cnames" {
+  description = "CNAME records to manage in the Cloudflare zone."
+  type = list(object({
+    name    = string
+    content = string
+    proxied = optional(bool, false)
+    ttl     = optional(number, 1)
+    id      = optional(string)
+  }))
+  sensitive = true
+}
+variable "cloudflare_txt_records" {
+  description = "TXT records to manage in the Cloudflare zone."
+  type = list(object({
+    name    = string
+    content = string
+    ttl     = optional(number, 1)
+    id      = optional(string)
+  }))
+  sensitive = true
+}
+
 # --------------------------------------------- #
 # --------------- On-premise Org -------------- #
 # --------------------------------------------- #
