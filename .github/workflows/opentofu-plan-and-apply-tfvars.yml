@@ -1,0 +1,81 @@
+name: OpenTofu plan and apply (using secret tfvars file)
+
+on:
+  workflow_call:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_ROLE_ARN: arn:aws:iam::543634431649:role/pipeline-oidc-role
+  OPENTOFU_WORKING_DIR: infrastructure
+  OPENTOFU_PLAN_FILE: prod.tfplan
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Materialize tfvars from GitHub secret
+        env:
+          PROD_TFVARS: ${{ secrets.PROD_TFVARS }}
+        run: |
+          umask 077
+          printf '%s' "$PROD_TFVARS" > infrastructure/prod.tfvars
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: opentofu/setup-opentofu@v2
+      - name: Initialize S3 state backend
+        run: >-
+          tofu init
+          -backend-config="bucket=${{ vars.OTF_STATE_S3_BUCKET_NAME }}"
+          -backend-config="key=${{ vars.OTF_STATE_S3_FILE_NAME }}"
+          -backend-config="region=${{ vars.AWS_REGION }}"
+        working-directory: ${{ env.OPENTOFU_WORKING_DIR }}
+      - name: Validate
+        run: tofu validate
+        working-directory: ${{ env.OPENTOFU_WORKING_DIR }}
+      - name: Plan
+        run: tofu plan -var-file="prod.tfvars" -out="${{ env.OPENTOFU_PLAN_FILE }}"
+        working-directory: ${{ env.OPENTOFU_WORKING_DIR }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prod-plan
+          path: ${{ env.OPENTOFU_WORKING_DIR }}/${{ env.OPENTOFU_PLAN_FILE }}
+          retention-days: 1
+      - name: Remove temporary tfvars file
+        if: always()
+        run: rm -f infrastructure/prod.tfvars
+
+  apply:
+    needs: plan
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: prod-plan
+          path: ${{ env.OPENTOFU_WORKING_DIR }}
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: opentofu/setup-opentofu@v2
+      - name: Initialize S3 state backend
+        run: >-
+          tofu init
+          -backend-config="bucket=${{ vars.OTF_STATE_S3_BUCKET_NAME }}"
+          -backend-config="key=${{ vars.OTF_STATE_S3_FILE_NAME }}"
+          -backend-config="region=${{ vars.AWS_REGION }}"
+        working-directory: ${{ env.OPENTOFU_WORKING_DIR }}
+      - name: Apply saved plan
+        run: tofu apply -auto-approve "${{ env.OPENTOFU_PLAN_FILE }}"
+        working-directory: ${{ env.OPENTOFU_WORKING_DIR }}
