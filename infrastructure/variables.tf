@@ -29,7 +29,17 @@ variable "root_account_email" {
   description = "Root-user email for the root AWS account. Must be globally unique across all AWS accounts."
 }
 
-variable "julmosport_account_email" {
-  description = "Root-user email for julmosport AWS accounts. Must be globally unique across all AWS accounts."
+variable "aws_org_customer_ous" {
+  description = "Customer organizational units to create, keyed by a stable identifier."
+  type        = map(string)
+}
+
+variable "aws_org_accounts" {
+  description = "AWS member accounts to create, keyed by a stable identifier. Each parent_ou must match a customer OU key or a built-in OU key."
+  type = map(object({
+    name      = string
+    email     = string
+    parent_ou = string
+  }))
 }
 

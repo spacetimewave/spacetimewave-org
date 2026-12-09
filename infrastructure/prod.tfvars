@@ -13,4 +13,14 @@ github_repository_branch = "main"
 # ------------------ Project ------------------ #
 # --------------------------------------------- #
 root_account_email = "javier.hernandezsanchez@outlook.com"
-julmosport_account_email = "javier.hernandezsanchez+julmosport@outlook.com"
+aws_org_customer_ous = {
+  julmosport = "julmosport"
+}
+
+aws_org_accounts = {
+  julmosport_web_prod = {
+    name      = "julmosport-web-prod"
+    email     = "javier.hernandezsanchez+julmosport@outlook.com"
+    parent_ou = "julmosport"
+  }
+}

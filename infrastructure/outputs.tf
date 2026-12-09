@@ -4,26 +4,31 @@ output "pipeline_oidc_role_arn" {
 }
 
 output "organization_root_id" {
-  value       = aws_organizations_organization.this.roots[0].id
+  value       = module.aws_org.organization_root_id
   description = "ID of the AWS Organization root."
 }
 
 output "workloads_ou_id" {
-  value       = aws_organizations_organizational_unit.workloads.id
+  value       = module.aws_org.workloads_ou_id
   description = "ID of the Workloads OU."
 }
 
 output "workloads_external_ou_id" {
-  value       = aws_organizations_organizational_unit.workloads_external.id
+  value       = module.aws_org.workloads_external_ou_id
   description = "ID of the Workloads/External OU."
 }
 
 output "workloads_internal_ou_id" {
-  value       = aws_organizations_organizational_unit.workloads_internal.id
+  value       = module.aws_org.workloads_internal_ou_id
   description = "ID of the Workloads/Internal OU."
 }
 
 output "customers_ou_id" {
-  value       = aws_organizations_organizational_unit.customers.id
+  value       = module.aws_org.customers_ou_id
   description = "ID of the Customers OU."
+}
+
+output "account_ids" {
+  value       = module.aws_org.account_ids
+  description = "AWS account IDs keyed by the account identifiers in the input map."
 }

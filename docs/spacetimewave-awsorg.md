@@ -2,21 +2,23 @@
 
 This document describes the AWS Organization structure managed by this repository, and how to operate it: logging into accounts, and onboarding a new client or a new internal/external product.
 
-All resources described here are provisioned with OpenTofu from the `infrastructure/` folder and applied automatically by the `infrastructure.pipeline` GitHub Action on every merge to `main` that touches `infrastructure/**`.
+All resources described here are provisioned with OpenTofu from the `infrastructure/` root module folder and applied automatically by the `infrastructure.pipeline` GitHub Action on every merge to `main` that touches `infrastructure/**`.
+
+AWS Organization resources live under `infrastructure/modules/aws-org/` module.
 
 ## Structure
 
 ```
 Root (management account)
-├─ Workloads (OU)                 → infrastructure/org.tf
+├─ Workloads (OU)                 → infrastructure/modules/aws-org/org.tf
 │   ├─ external (OU)               spacetimewave-owned products sold externally
 │   └─ internal (OU)               internal tools / products
-└─ customers (OU)                 → infrastructure/org.tf
-    └─ julmosport (OU)             → infrastructure/accounts.tf
+└─ customers (OU)                 → infrastructure/modules/aws-org/org.tf
+    └─ julmosport (OU)             → infrastructure/modules/aws-org/accounts.tf
         └─ julmosport-web-prod (account)
 ```
 
-- **Root / management account**: named `spacetimewave`. It's the AWS account the pipeline's OIDC role runs in, it owns the AWS Organization itself (`aws_organizations_organization.this` in `infrastructure/org.tf`), and is where billing and root-level SCPs live.
+- **Root / management account**: named `spacetimewave`. It's the AWS account the pipeline's OIDC role runs in, it owns the AWS Organization itself (`aws_organizations_organization.this` in `infrastructure/modules/aws-org/org.tf`), and is where billing and root-level SCPs live.
 - **Workloads OU**: holds spacetimewave-owned products, split into `external` (customer-facing products) and `internal` (internal tooling) sub-OUs. No accounts exist under these yet — add them the same way client accounts are added below.
 - **Customers OU**: holds one sub-OU per client. Each client sub-OU holds client's AWS account(s).
 - **Security** and **Shared Services** OUs (audit/log-archive, network hub, CI/CD tooling, observability) shown in the diagram above are not implemented yet — planned for later.
@@ -48,61 +50,44 @@ If you do need the member account's root user (first-time setup, MFA, etc.):
 
 ## Adding a new client (OU + account)
 
-This is the exact pattern used for Julmosport (`infrastructure/accounts.tf`). To onboard a new client, e.g. `acme`:
+Add OUs and accounts to the maps in `infrastructure/prod.tfvars`. Map keys are stable identifiers used for Terraform state. Every AWS account root email must be unique.
 
-1. Add an OU for the client under `customers`, and an account under that OU, in `infrastructure/accounts.tf` (or a new file if you'd rather keep one file per client):
-
-   ```hcl
-   resource "aws_organizations_organizational_unit" "customers_acme" {
-     name      = "acme"
-     parent_id = aws_organizations_organizational_unit.customers.id
-   }
-
-   resource "aws_organizations_account" "acme_web_prod" {
-     name      = "acme-web-prod"
-     email     = var.acme_account_email
-     parent_id = aws_organizations_organizational_unit.customers_acme.id
-   }
-   ```
-
-   Account naming convention: `<client>-<workload>-<env>` (e.g. `julmosport-web-prod`). Add more accounts under the same client OU for other workloads/environments (e.g. `acme-web-dev`, `acme-api-prod`) as needed.
-
-2. Declare the required email variable in `infrastructure/variables.tf`:
-
-   ```hcl
-   variable "acme_account_email" {
-     description = "Root-user email for acme AWS accounts. Must be globally unique across all AWS accounts."
-   }
-   ```
-
-3. Set a real, unique value in `infrastructure/prod.tfvars`. A `+` alias off an existing mailbox works (AWS treats it as a distinct address):
-
-   ```hcl
-   acme_account_email = "you+acme@example.com"
-   ```
-
-4. Open a PR. The pipeline will run `tofu plan` on the PR — review it before merging, since merging to `main` auto-applies:
-
-   ```
-   + aws_organizations_organizational_unit.customers_acme
-   + aws_organizations_account.acme_web_prod
-   ```
-
-5. Merge to `main`. The pipeline applies automatically and creates the OU and the AWS account. AWS sends a welcome email to the root email address you set in step 3 — see [Logging in to an account](#logging-in-to-an-account) to access it.
-
-## Adding a new internal/external product account
-
-Same pattern, but under `workloads_external` or `workloads_internal` (defined in `infrastructure/org.tf`) instead of a client OU:
+For example, add another client OU and two accounts under it:
 
 ```hcl
-resource "aws_organizations_account" "myproduct_prod" {
-  name      = "myproduct-prod"
-  email     = var.myproduct_account_email
-  parent_id = aws_organizations_organizational_unit.workloads_external.id # or .workloads_internal.id
+aws_org_customer_ous = {
+  julmosport = "julmosport"
+  acme       = "acme"
+}
+
+aws_org_accounts = {
+  julmosport_web_prod = {
+    name      = "julmosport-web-prod"
+    email     = "you+julmosport@example.com"
+    parent_ou = "julmosport"
+  }
 }
 ```
 
-Follow the same variable/tfvars/PR steps as above.
+`parent_ou` can be a key from `aws_org_customer_ous`, or one of `customers`, `workloads`, `workloads_external`, or `workloads_internal`. Account names typically follow `<client>-<workload>-<env>`.
+
+Review the OpenTofu plan before merging. The pipeline applies changes to `main` and AWS sends account setup email to each account root address. See [Logging in to an account](#logging-in-to-an-account).
+
+## Adding a new internal/external product account
+
+To place a product account under a built-in workloads OU, add it to `aws_org_accounts` and set `parent_ou` to `workloads_external` or `workloads_internal`:
+
+```hcl
+aws_org_accounts = {
+  product_prod = {
+    name      = "product-prod"
+    email     = "you+product@example.com"
+    parent_ou = "workloads_external"
+  }
+}
+```
+
+`tofu output account_ids` lists the resulting account IDs keyed by these map keys.
 
 ## Deploying infrastructure into an account
 
@@ -112,7 +97,7 @@ At a high level, that project follows the same pattern as this one: OpenTofu pro
 
 ## Outputs
 
-`infrastructure/outputs.tf` exposes the OU and root IDs (`organization_root_id`, `workloads_ou_id`, `workloads_external_ou_id`, `workloads_internal_ou_id`, `customers_ou_id`). Account and client-OU-specific IDs aren't output by default — look them up via the AWS Organizations console, or add an output for them following the existing pattern if you need to reference them elsewhere.
+`infrastructure/outputs.tf` exposes the organization root and OU IDs, plus `account_ids`, a map of created AWS account IDs keyed by the identifiers in `aws_org_accounts`.
 
 ## Caveats
 
