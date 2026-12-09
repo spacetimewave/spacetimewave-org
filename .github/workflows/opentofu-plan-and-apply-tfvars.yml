@@ -34,6 +34,7 @@ jobs:
       - name: Initialize S3 state backend
         run: >-
           tofu init
+          -var-file="prod.tfvars"
           -backend-config="bucket=${{ env.OTF_STATE_S3_BUCKET_NAME }}"
           -backend-config="key=${{ env.OTF_STATE_S3_FILE_NAME }}"
           -backend-config="region=${{ env.AWS_REGION }}"
@@ -63,6 +64,12 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
+      - name: Materialize tfvars from GitHub secret
+        env:
+          PROD_TFVARS: ${{ secrets.PROD_TFVARS }}
+        run: |
+          umask 077
+          printf '%s' "$PROD_TFVARS" > infrastructure/prod.tfvars
       - uses: actions/download-artifact@v8
         with:
           name: prod-plan
@@ -75,6 +82,7 @@ jobs:
       - name: Initialize S3 state backend
         run: >-
           tofu init
+          -var-file="prod.tfvars"
           -backend-config="bucket=${{ env.OTF_STATE_S3_BUCKET_NAME }}"
           -backend-config="key=${{ env.OTF_STATE_S3_FILE_NAME }}"
           -backend-config="region=${{ env.AWS_REGION }}"
@@ -82,3 +90,6 @@ jobs:
       - name: Apply saved plan
         run: tofu apply -auto-approve "${{ env.OPENTOFU_PLAN_FILE }}"
         working-directory: ${{ env.OPENTOFU_WORKING_DIR }}
+      - name: Remove temporary tfvars file
+        if: always()
+        run: rm -f infrastructure/prod.tfvars
