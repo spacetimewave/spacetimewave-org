@@ -38,18 +38,6 @@ jobs:
       - name: Setup OpenTofu
         uses: opentofu/setup-opentofu@v2
 
-      - name: Validate Cloudflare API token input
-        shell: bash
-        run: |
-          if [[ -z "$TF_VAR_cloudflare_api_token" ]]; then
-            echo "CLOUDFLARE_API_TOKEN is empty or unavailable. Add it as a repository or organization Actions secret."
-            exit 1
-          fi
-          if [[ ! "$TF_VAR_cloudflare_api_token" =~ ^[A-Za-z0-9_-]+$ ]]; then
-            echo "CLOUDFLARE_API_TOKEN contains unsupported characters. Paste only the token value, without whitespace or quotes."
-            exit 1
-          fi
-
       - name: Init
         run: tofu init -var-file="${{ env.OPENTOFU_ENVIRONMENT_FILE }}"
         working-directory: ${{ env.OPENTOFU_WORKING_DIR }}
