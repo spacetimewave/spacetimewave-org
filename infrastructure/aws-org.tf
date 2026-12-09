@@ -34,10 +34,10 @@ moved {
 
 moved {
   from = aws_organizations_organizational_unit.customers_julmosport
-  to   = module.aws_org.aws_organizations_organizational_unit.customer["julmosport"]
+  to   = module.aws_org.aws_organizations_organizational_unit.customers_julmosport
 }
 
 moved {
   from = aws_organizations_account.julmosport_web_prod
-  to   = module.aws_org.aws_organizations_account.member["julmosport_web_prod"]
+  to   = module.aws_org.aws_organizations_account.julmosport_web_prod
 }
