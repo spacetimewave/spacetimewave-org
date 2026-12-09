@@ -1,3 +1,8 @@
+# The domain registration is managed separately in Cloudflare Registrar. The
+# cloudflare_registrar_domain resource is not compatible with this module's 
+# provider version.
+
+# DNS records are managed in Cloudflare DNS Zone.
 resource "cloudflare_zone" "domain" {
   account = {
     id = var.account_id
