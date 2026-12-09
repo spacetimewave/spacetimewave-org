@@ -28,12 +28,3 @@ resource "aws_organizations_account" "member" {
   parent_id = local.parent_ou_ids[each.value.parent_ou]
 }
 
-moved {
-  from = aws_organizations_organizational_unit.customers_julmosport
-  to   = aws_organizations_organizational_unit.customer["julmosport"]
-}
-
-moved {
-  from = aws_organizations_account.julmosport_web_prod
-  to   = aws_organizations_account.member["julmosport_web_prod"]
-}
