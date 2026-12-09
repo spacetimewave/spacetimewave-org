@@ -1,5 +1,5 @@
 # --------------------------------------------- #
-# --------------- AWS + OpenTofu -------------- #
+# --------------- OpenTofu + AWS -------------- #
 # --------------------------------------------- #
 variable "aws_account_id" {}
 
@@ -22,9 +22,8 @@ variable "github_repository_with_id" {
 variable "github_repository_branch" {}
 
 # --------------------------------------------- #
-# ------------------ Project ------------------ #
+# ------------------ AWS Org ------------------ #
 # --------------------------------------------- #
-
 variable "root_account_email" {
   description = "Root-user email for the root AWS account. Must be globally unique across all AWS accounts."
 }
@@ -43,3 +42,25 @@ variable "aws_org_accounts" {
   }))
 }
 
+# --------------------------------------------- #
+# -------------- Cloudflare Org --------------- #
+# --------------------------------------------- #
+variable "cloudflare_account_id" {
+  description = "Cloudflare account ID used by the organization module."
+  type        = string
+}
+
+variable "cloudflare_api_token" {
+  description = "Cloudflare API token for managing the configured account. Supply through a secure variable source."
+  type        = string
+  sensitive   = true
+}
+
+# --------------------------------------------- #
+# --------------- On-premise Org -------------- #
+# --------------------------------------------- #
+variable "onprem_cloudflare_tunnel_secret" {
+  description = "Secret used by the on-premises Cloudflare Tunnel. Supply through a secure variable source."
+  type        = string
+  sensitive   = true
+}

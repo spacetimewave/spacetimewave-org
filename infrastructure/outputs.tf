@@ -32,3 +32,8 @@ output "account_ids" {
   value       = module.aws_org.account_ids
   description = "AWS account IDs keyed by the account identifiers in the input map."
 }
+
+output "cloudflare_account_id" {
+  value       = module.cloudflare_org.account_id
+  description = "Cloudflare account ID used by the organization and on-premises configuration."
+}

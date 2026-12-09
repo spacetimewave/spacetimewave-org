@@ -4,7 +4,7 @@
 
 # S3 Bucket: stores the OpenTofu state files
 resource "aws_s3_bucket" "otf_state_bucket" {
-  bucket = var.otf_state_s3_bucket_name
+  bucket              = var.otf_state_s3_bucket_name
   object_lock_enabled = true
 
   lifecycle {

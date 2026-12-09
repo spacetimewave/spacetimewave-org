@@ -1,8 +1,8 @@
 # OIDC provider for GitHub Actions
 resource "aws_iam_openid_connect_provider" "github" {
-  url = local.github_oidc_url
-  client_id_list = [local.github_oidc_client_id]
-  thumbprint_list = [local.github_oidc_thumbprint] 
+  url             = local.github_oidc_url
+  client_id_list  = [local.github_oidc_client_id]
+  thumbprint_list = [local.github_oidc_thumbprint]
 }
 
 # IAM role assumed by GitHub Action workflow.

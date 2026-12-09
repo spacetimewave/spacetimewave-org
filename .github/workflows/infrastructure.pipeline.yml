@@ -21,6 +21,9 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    env:
+      TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TF_VAR_onprem_cloudflare_tunnel_secret: ${{ secrets.ONPREM_CLOUDFLARE_TUNNEL_SECRET }}
 
     steps:
       - name: Checkout
