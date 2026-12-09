@@ -1,8 +1,3 @@
-output "pipeline_oidc_role_arn" {
-  value       = aws_iam_role.pipeline_oidc.arn
-  description = "ARN of the IAM role assumed by GitHub Action workflow."
-}
-
 output "organization_root_id" {
   value       = aws_organizations_organization.this.roots[0].id
   description = "ID of the AWS Organization root."
