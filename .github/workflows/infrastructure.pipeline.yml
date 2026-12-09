@@ -12,6 +12,6 @@ permissions:
   contents: read
 
 jobs:
-  plan-and-apply:
+  infrastructure:
     uses: ./.github/workflows/opentofu-plan-and-apply-tfvars.yml
     secrets: inherit
