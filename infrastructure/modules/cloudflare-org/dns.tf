@@ -21,6 +21,6 @@ resource "cloudflare_dns_record" "txt_records" {
   zone_id = data.cloudflare_zone.domain.id
   name    = each.value.name
   type    = "TXT"
-  content = each.value.content
+  content = sensitive(each.value.content)
   ttl     = each.value.ttl
 }

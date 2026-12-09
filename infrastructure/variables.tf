@@ -77,7 +77,6 @@ variable "cloudflare_txt_records" {
     content = string
     ttl     = optional(number, 1)
   }))
-  sensitive = true
 }
 # --------------------------------------------- #
 # --------------- On-premise Org -------------- #

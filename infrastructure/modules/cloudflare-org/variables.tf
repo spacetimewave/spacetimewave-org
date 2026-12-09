@@ -24,5 +24,4 @@ variable "txt_records" {
     content = string
     ttl     = optional(number, 1)
   }))
-  sensitive = true
 }
