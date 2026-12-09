@@ -14,9 +14,7 @@ variable "cnames" {
     content = string
     proxied = optional(bool, false)
     ttl     = optional(number, 1)
-    id      = optional(string)
   }))
-  sensitive = true
 }
 
 variable "txt_records" {
@@ -25,7 +23,6 @@ variable "txt_records" {
     name    = string
     content = string
     ttl     = optional(number, 1)
-    id      = optional(string)
   }))
   sensitive = true
 }

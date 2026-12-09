@@ -68,9 +68,7 @@ variable "cloudflare_cnames" {
     content = string
     proxied = optional(bool, false)
     ttl     = optional(number, 1)
-    id      = optional(string)
   }))
-  sensitive = true
 }
 variable "cloudflare_txt_records" {
   description = "TXT records to manage in the Cloudflare zone."
@@ -78,11 +76,9 @@ variable "cloudflare_txt_records" {
     name    = string
     content = string
     ttl     = optional(number, 1)
-    id      = optional(string)
   }))
   sensitive = true
 }
-
 # --------------------------------------------- #
 # --------------- On-premise Org -------------- #
 # --------------------------------------------- #
