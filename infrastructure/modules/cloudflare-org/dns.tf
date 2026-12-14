@@ -4,12 +4,9 @@
 
 # DNS records are managed in Cloudflare DNS Zone.
 resource "cloudflare_zone" "domain" {
-  account = {
-    id = var.account_id
-  }
-
-  name = var.zone_name
-  type = "full"
+  account_id = var.account_id
+  zone       = var.zone_name
+  type       = "full"
 }
 
 resource "cloudflare_dns_record" "cnames" {
