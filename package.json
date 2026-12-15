@@ -1,0 +1,8 @@
+{
+  "name": "spacetimewave-org",
+  "private": true,
+  "scripts": {
+    "tofu:init": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/init-tofu.ps1",
+    "tofu:validate": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/validate-tofu.ps1"
+  }
+}
