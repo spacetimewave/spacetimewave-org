@@ -1,3 +1,9 @@
+# Validate the OpenTofu root configuration and every module, stopping
+# at the first validation failure and returning its exit code.
+# Usage: Run `npm run tofu:validate` from the repository root, or execute this
+# file with PowerShell. Initialize first with `npm run tofu:init`; requires
+# OpenTofu (`tofu`) on PATH.
+
 $repositoryPath = Split-Path $PSScriptRoot -Parent
 $infrastructurePath = Join-Path $repositoryPath 'infrastructure'
 $modulesPath = Join-Path $infrastructurePath 'modules'

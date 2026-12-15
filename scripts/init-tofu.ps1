@@ -1,3 +1,8 @@
+# Initialize the OpenTofu root configuration and each module without
+# configuring a backend, so dependencies are ready for local validation.
+# Usage: Run `npm run tofu:init` from the repository root, or execute this file
+# with PowerShell. Requires OpenTofu (`tofu`) on PATH.
+
 $repositoryPath = Split-Path $PSScriptRoot -Parent
 $infrastructurePath = Join-Path $repositoryPath 'infrastructure'
 $modulesPath = Join-Path $infrastructurePath 'modules'
