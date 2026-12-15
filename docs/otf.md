@@ -344,3 +344,16 @@ State locking ensures that only one OpenTofu operation runs at a time, preventin
     $ tofu plan -var-file="prod.tfvars" -out="prod.tfplan" -destroy
     $ tofu apply "prod.tfplan"
     ```
+
+## Local Development: OTF VSCode Extension
+
+OpenTofu must be installed and available on `PATH`.
+
+Initialize the infrastructure root and its modules first so the extension can
+load provider schemas:
+
+```powershell
+npm run tofu:init
+```
+
+Install the recommended **OpenTofu (official)** extension `OpenTofu.vscode-opentofu`.
