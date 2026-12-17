@@ -5,7 +5,8 @@ on:
     branches:
       - main
     paths:
-      - 'infrastructure/**'
+      - 'infrastructure/cloud/*.tf'
+      - 'infrastructure/cloud/modules/**/*.tf'
 
 permissions:
   id-token: write

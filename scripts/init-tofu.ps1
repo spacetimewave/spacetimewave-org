@@ -4,7 +4,7 @@
 # with PowerShell. Requires OpenTofu (`tofu`) on PATH.
 
 $repositoryPath = Split-Path $PSScriptRoot -Parent
-$infrastructurePath = Join-Path $repositoryPath 'infrastructure'
+$infrastructurePath = Join-Path $repositoryPath 'infrastructure/cloud'
 $modulesPath = Join-Path $infrastructurePath 'modules'
 
 if (-not (Test-Path (Join-Path $infrastructurePath '*.tf'))) {

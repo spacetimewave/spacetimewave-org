@@ -12,7 +12,7 @@ env:
   AWS_REGION: eu-west-1
   OTF_STATE_S3_BUCKET_NAME: spacetimewave-awsorg-otf-prod-euwest1-s3
   OTF_STATE_S3_FILE_NAME: spacetimewave/aws/org/terraform.tfstate
-  OPENTOFU_WORKING_DIR: infrastructure
+  OPENTOFU_WORKING_DIR: infrastructure/cloud
   OPENTOFU_PLAN_FILE: prod.tfplan
 
 jobs:
@@ -25,7 +25,7 @@ jobs:
           PROD_TFVARS: ${{ secrets.PROD_TFVARS }}
         run: |
           umask 077
-          printf '%s' "$PROD_TFVARS" > infrastructure/prod.tfvars
+          printf '%s' "$PROD_TFVARS" > infrastructure/cloud/prod.tfvars
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
@@ -52,7 +52,7 @@ jobs:
           retention-days: 1
       - name: Remove temporary tfvars file
         if: always()
-        run: rm -f infrastructure/prod.tfvars
+        run: rm -f infrastructure/cloud/prod.tfvars
 
   apply:
     needs: plan
@@ -69,7 +69,7 @@ jobs:
           PROD_TFVARS: ${{ secrets.PROD_TFVARS }}
         run: |
           umask 077
-          printf '%s' "$PROD_TFVARS" > infrastructure/prod.tfvars
+          printf '%s' "$PROD_TFVARS" > infrastructure/cloud/prod.tfvars
       - uses: actions/download-artifact@v8
         with:
           name: prod-plan
@@ -92,4 +92,4 @@ jobs:
         working-directory: ${{ env.OPENTOFU_WORKING_DIR }}
       - name: Remove temporary tfvars file
         if: always()
-        run: rm -f infrastructure/prod.tfvars
+        run: rm -f infrastructure/cloud/prod.tfvars

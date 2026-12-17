@@ -78,11 +78,8 @@ variable "cloudflare_txt_records" {
     ttl     = optional(number, 1)
   }))
 }
-# --------------------------------------------- #
-# --------------- On-premise Org -------------- #
-# --------------------------------------------- #
-variable "onprem_cloudflare_tunnel_secret" {
-  description = "Secret used by the on-premises Cloudflare Tunnel. Supply through a secure variable source."
+variable "cloudflare_tunnel_secret" {
+  description = "Secret used to create the on-premises Cloudflare Tunnel. Supply through a secure variable source."
   type        = string
   sensitive   = true
 }

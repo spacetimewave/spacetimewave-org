@@ -32,3 +32,10 @@ resource "cloudflare_dns_record" "txt_records" {
   content = sensitive(each.value.content)
   ttl     = each.value.ttl
 }
+
+# The tunnel belongs to the Cloudflare organization alongside its DNS zone.
+resource "cloudflare_zero_trust_tunnel_cloudflared" "onprem" {
+  account_id    = var.account_id
+  name          = "onprem"
+  tunnel_secret = var.tunnel_secret
+}

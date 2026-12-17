@@ -14,20 +14,18 @@ module "aws_org" {
 module "cloudflare_org" {
   source = "./modules/cloudflare-org"
 
-  account_id  = var.cloudflare_account_id
-  zone_name   = var.cloudflare_zone_name
-  cnames      = var.cloudflare_cnames
-  txt_records = var.cloudflare_txt_records
+  account_id    = var.cloudflare_account_id
+  zone_name     = var.cloudflare_zone_name
+  cnames        = var.cloudflare_cnames
+  txt_records   = var.cloudflare_txt_records
+  tunnel_secret = var.cloudflare_tunnel_secret
 }
 
-# -------------------------------------------------- #
-# ------------ On-premises Organization ------------ #
-# -------------------------------------------------- #
-module "onprem_org" {
-  source = "./modules/onprem-org"
-
-  cloudflare_account_id = module.cloudflare_org.account_id
-  tunnel_secret         = var.onprem_cloudflare_tunnel_secret
+# Preserve the existing tunnel instead of replacing it when its resource moves
+# from the old on-prem module into the Cloudflare organization module.
+moved {
+  from = module.onprem_org.cloudflare_zero_trust_tunnel_cloudflared.onprem
+  to   = module.cloudflare_org.cloudflare_zero_trust_tunnel_cloudflared.onprem
 }
 
 # -------------------------------------------------- #

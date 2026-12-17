@@ -25,3 +25,9 @@ variable "txt_records" {
     ttl     = optional(number, 1)
   }))
 }
+
+variable "tunnel_secret" {
+  description = "Secret used to create the Cloudflare Tunnel managed by this module."
+  type        = string
+  sensitive   = true
+}
