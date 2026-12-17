@@ -1,17 +1,16 @@
 # Spacetimewave Organization
 
-This repository creates and manages Spacetimewave Organization resources.
+This repository creates and manages Spacetimewave organization-level infrastructure resources.
 
-All the infrastructure are provisioned via OpenTofu.
+AWS and Cloudflare resources are provisioned with OpenTofu. The on-premises Windows VPS and Kubernetes services are configured separately using the [VPS guide](infrastructure/onprem/README.md).
 
-- [AWS Organization](docs/spacetimewave-org.md): AWS org resources are managed in `infrastructure/modules/aws-org/`.
+- [AWS Organization](docs/spacetimewave-org.md): AWS org resources are managed in `infrastructure/cloud/modules/aws-org/`.
 
-- [Cloudflare Organization](docs/spacetimewave-org.md): Cloudflare org resources are managed in `infrastructure/modules/cloudflare-org/`.
+- [Cloudflare Organization](docs/spacetimewave-org.md): DNS and the named tunnel are managed in `infrastructure/cloud/modules/cloudflare-org/`.
 
-- [On-premises Organization](docs/spacetimewave-org.md): On-premises org resources are managed in `infrastructure/modules/onprem-org/`.
+- [On-premises VPS guide](infrastructure/onprem/README.md): manual setup for the Windows VPS, Kubernetes, NGINX, and Cloudflare Tunnel connector.
 
 ## Documentation
 
-- [GitHub Action pipeline](docs/github-action.md)
-- [OpenTofu guide](docs/otf.md)
-- [Run the Cloudflare Tunnel on Windows](docs/cloudflare-tunnel-windows.md)
+- [GitHub Action pipeline](infrastructure/cloud/docs/github-action.md)
+- [OpenTofu guide](infrastructure/cloud/docs/otf.md)
