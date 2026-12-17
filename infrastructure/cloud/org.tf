@@ -21,13 +21,6 @@ module "cloudflare_org" {
   tunnel_secret = var.cloudflare_tunnel_secret
 }
 
-# Preserve the existing tunnel instead of replacing it when its resource moves
-# from the old on-prem module into the Cloudflare organization module.
-moved {
-  from = module.onprem_org.cloudflare_zero_trust_tunnel_cloudflared.onprem
-  to   = module.cloudflare_org.cloudflare_zero_trust_tunnel_cloudflared.onprem
-}
-
 # -------------------------------------------------- #
 # -------------- Azure Organization ---------------- #
 # -------------------------------------------------- #
