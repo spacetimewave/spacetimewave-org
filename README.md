@@ -2,11 +2,37 @@
 
 This repository creates and manages organization-level infrastructure for **Spacetimewave**.
 
-AWS and Cloudflare resources are provisioned with OpenTofu at `infrastructure/cloud`. The on-premises resources are managed with powershell scripts at `infrastructure/onprem`.
+## Documentation graph
 
-## Documentation
+```mermaid
+flowchart TD
+README[README.md] --> CONTRIBUTING[CONTRIBUTING.md]
+README --> OVERVIEW[docs/spacetimewave.md]
 
-- [Cloud](docs/spacetimewave-org.md)
-- [On-premises Organization](docs/onprem.md)
-- [GitHub Action pipeline](docs/github-action.md)
-- [OpenTofu guide](docs/otf.md)
+OVERVIEW --> AWS[
+docs/aws-org.md
+AWS Org, OUs, accounts, access
+]
+OVERVIEW --> CF[
+docs/cloudflare-org.md
+Cloudflare Org, DNS and tunnels
+]
+OVERVIEW --> ONPREM[
+docs/onprem-org.md
+Windows VPS and runbook setup
+]
+
+AWS --> AWSOTF[
+docs/aws-otf.md
+backend and pipeline
+]
+
+AWSOTF --> PIPELINE[
+docs/otf-pipeline.md
+secret and github action setup
+]
+AWSOTF --> OTF[
+docs/otf.md
+OpenTofu best practices
+]
+```

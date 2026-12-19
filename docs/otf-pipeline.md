@@ -1,6 +1,6 @@
-# GitHub Actions infrastructure pipeline
+# Infrastructure pipeline
 
-## Workflow behavior
+## GitHub Action Workflow
 
 The `infrastructure.pipeline` workflow runs on pushes to `main` that change OpenTofu `.tf` files under `infrastructure/cloud/`. It calls `.github/workflows/opentofu-plan-and-apply-tfvars.yml`, which:
 
@@ -15,9 +15,9 @@ The AWS role currently has `AdministratorAccess` because this root module manage
 
 ## Configure `PROD_TFVARS`
 
-In GitHub, open **Settings → Secrets and variables → Actions → Repository secrets** and create `PROD_TFVARS`. Add the complete HCL configuration required by `infrastructure/cloud/variables.tf`. Keep the values synchronized with the protected local `infrastructure/cloud/prod.tfvars` file. Include the required AWS account and region, backend bucket and key, GitHub repository identity settings, organization/account maps, Cloudflare account and zone settings, DNS records, Cloudflare API token, and Cloudflare tunnel secret.
+In GitHub, open **Settings → Secrets and variables → Actions → Repository secrets** and create `PROD_TFVARS`. Add the complete HCL configuration required by `infrastructure/cloud/variables.tf`. Keep the values synchronized with the protected local `infrastructure/cloud/prod.tfvars` file if used, although not recommended.
 
-Example structure with placeholders only:
+e.g. PROD_TFVARS structure:
 
 ```hcl
 aws_account_id            = "<management-account-id>"
@@ -58,11 +58,11 @@ Use the real values from the approved environment only in the GitHub secret or i
 3. Scope the token to the specific Cloudflare account and zone used by this repository.
 4. Copy the token when Cloudflare displays it and store it as `cloudflare_api_token` in `PROD_TFVARS`.
 
-Use the least privilege available for the Cloudflare provider resources in this configuration. Review Cloudflare's current permission names when creating the token, as dashboard labels can change. The Terraform provider documents the [Cloudflare Tunnel resource](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_tunnel_cloudflared).
+Use the least privilege available for the Cloudflare provider resources in this configuration. Review Cloudflare's current permission names when creating the token, as dashboard labels can change.
 
 ## First pipeline run
 
-Before the workflow can initialize the S3 backend, the one-time local bootstrap and local-to-S3 state migration must be complete. See [OpenTofu setup](./otf.md#first-time-bootstrap-local-state-then-s3-state). Then verify:
+Before the workflow can initialize the S3 backend, the one-time local bootstrap and local-to-S3 state migration must be complete. See how it is managed in this repository using [AWS OpenTofu bootstrap](./aws-otf.md#first-time-bootstrap) and the best practices for [OpenTofu bootstrap](./otf.md#first-time-bootstrap-local-state-then-s3-state). Then verify:
 
 - `PROD_TFVARS` is present and valid HCL.
 - The state bucket and configured state key exist.
@@ -70,4 +70,4 @@ Before the workflow can initialize the S3 backend, the one-time local bootstrap 
 - The production environment is configured as expected for the apply job.
 - The Cloudflare token can manage the configured zone, DNS records, and tunnel object.
 
-The first push that changes an OpenTofu `.tf` file under `infrastructure/cloud/` on `main` triggers plan and apply. Review workflow output and the saved plan carefully; account creation and organizational changes can have durable effects. The working directory and tfvars file are both under `infrastructure/cloud/`; documentation updates and the VPS runbook under `infrastructure/onprem/` do not trigger this workflow.
+The first push that changes an OpenTofu `.tf` file under `infrastructure/cloud/` on `main` triggers plan and apply. Review workflow output and the saved plan carefully; account creation and organizational changes can have durable effects. The working directory and tfvars file are both under `infrastructure/cloud/`; `infrastructure/onprem/` changes do not trigger this workflow.
