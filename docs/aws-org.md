@@ -12,9 +12,7 @@ Root / management account (Spacetimewave)
         └── <member account(s)>
 ```
 
-The AWS organization is created and configured in `org.tf` in the otf root under `infrastructure/cloud`. 
-
-Add client OUs to `aws_org_customer_ous` and accounts to `aws_org_accounts` in protected configuration. Each account needs a globally unique root email. `parent_ou` can refer to a client key or one of `customers`, `workloads`, `workloads_external`, and `workloads_internal`.
+The AWS organization is created and configured in `org.tf` in the otf root under `infrastructure/cloud`. Add client OUs to `aws_org_customer_ous` and accounts to `aws_org_accounts` in protected configuration. Each account needs a globally unique root email. `parent_ou` can refer to a client key or one of `customers`, `workloads`, `workloads_external`, and `workloads_internal`.
 
 ## Boundaries and cautions
 

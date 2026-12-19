@@ -17,4 +17,4 @@ Keep production services in AWS workload accounts with their own deployment repo
 
 - [Spacetimewave architecture](spacetimewave.md)
 - [Cloudflare organization ownership](cloudflare-org.md)
-- [Windows VPS and Kubernetes runbook](onprem.md)
+- [Windows VPS and Kubernetes runbook](onprem-vps.md)
