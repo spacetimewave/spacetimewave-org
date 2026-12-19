@@ -26,6 +26,6 @@ The AWS organization structure, Cloudflare DNS zone and tunnels, On-prem VPS, re
 - [AWS organization](aws-org.md) — root management account, AWS Org, OUs, member accounts, and access boundaries.
 - [AWS OpenTofu](aws-otf.md) — configuration, state backend, bootstrap, and deployment lifecycle.
 - [Cloudflare organization](cloudflare-org.md) — DNS zone records, tunnels and boundaries.
-- [On-premises organization](onprem-org.md) — Windows VPS configuration.
+- [On-premises organization](onprem-org.md) — Windows VPS, WSL2 k8s cluster, ingress, container registry, and CI deployments.
 - [OpenTofu pipeline](otf-pipeline.md) — github action workflow and configuration.
 - [OpenTofu guide](otf.md) — best practices and general reference, separate from the repository setup.

@@ -19,7 +19,7 @@ Cloudflare Org, DNS and tunnels
 ]
 OVERVIEW --> ONPREM[
 docs/onprem-org.md
-Windows VPS and runbook setup
+Windows VPS, WSL2 Kubernetes and runbook setup
 ]
 
 AWS --> AWSOTF[
