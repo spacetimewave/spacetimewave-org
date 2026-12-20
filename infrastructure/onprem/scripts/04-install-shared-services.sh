@@ -22,7 +22,7 @@ sudo apt-get install -y apache2-utils
 read -r -p "Registry username for GitHub Actions: " REGISTRY_USER
 read -r -s -p "Registry password: " REGISTRY_PASSWORD
 echo
-REGISTRY_HTPASSWD="$(printf '%s\n' "$REGISTRY_PASSWORD" | htpasswd -Bi "$REGISTRY_USER")"
+REGISTRY_HTPASSWD="$(printf '%s\n' "$REGISTRY_PASSWORD" | htpasswd -nBi "$REGISTRY_USER")"
 unset REGISTRY_PASSWORD
 kubectl -n registry create secret generic registry-auth --from-literal=htpasswd="$REGISTRY_HTPASSWD" --dry-run=client -o yaml | kubectl apply -f -
 unset REGISTRY_HTPASSWD
@@ -71,7 +71,7 @@ spec:
               mountPath: /auth
               readOnly: true
           readinessProbe:
-            httpGet: {path: /v2/, port: http}
+            tcpSocket: {port: http}
           resources:
             requests: {cpu: 100m, memory: 128Mi}
             limits: {cpu: 1, memory: 1Gi}

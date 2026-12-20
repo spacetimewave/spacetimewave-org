@@ -126,11 +126,12 @@ K8S_API_DOMAIN=k8s.spacetimewave.com \
 
 The script installs Traefik ingress and a persistent registry protected by HTTP basic authentication. It prompts for the registry credential. This registry credential can push and pull. 
 
-```bash
-Registry username for GitHub Actions: ...
-Registry password: ...
-```
+Validate the deployment using the following commands
 
+```bash
+kubectl -n edge get pods
+kubectl -n registry get pods,pvc,service,ingress
+```
 ---
 
 > NEXT STEPS: TO BE VALIDATED
