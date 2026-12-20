@@ -34,3 +34,6 @@ prod.tfvars
 
 # Claude
 .claude/settings.local.json
+
+# Environment variables
+.env
