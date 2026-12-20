@@ -131,6 +131,10 @@ Registry username for GitHub Actions: ...
 Registry password: ...
 ```
 
+---
+
+> NEXT STEPS: TO BE VALIDATED
+
 In the Cloudflare dashboard, configure the existing tunnel's published application routes:
 
 - `*.spacetimewave.com` → `http://localhost:80` for app hostnames.
