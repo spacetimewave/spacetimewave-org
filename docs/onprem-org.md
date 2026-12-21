@@ -4,15 +4,21 @@ This runbook sets up a single-node Kubernetes on a Windows VPS by running Ubuntu
 
 ## Architecture
 
-```text
-GitHub Actions → Cloudflare Tunnel + Access → Kubernetes API (authenticated)
-              └→ HTTPS registry hostname → cloudflared in Ubuntu → Traefik ingress
-Browser → Cloudflare edge → tunnel → Traefik ingress → app Service → app pods
+```mermaid
+flowchart LR
+  gha[GitHub Actions] --> edge[Cloudflare edge]
+  browser[Browser] --> edge
+  edge --> tunnel[Cloudflare Tunnel]
+  tunnel --> cloudflared[cloudflared in Ubuntu]
+  cloudflared -->|k8s.spacetimewave.com| api[Kubernetes API]
+  cloudflared -->|ocr and wildcard app hostnames| traefik[Traefik ingress]
+  traefik --> service[App Service]
+  service --> pods[App pods]
 ```
 
-Kubernetes Ingress routes application hostnames to service pods. The exact hostname `k8s.spacetimewave.com` is the Cloudflare Access protected TCP endpoint for the Kubernetes API. The exact hostname `ocr.spacetimewave.com` serves the container registry. The wildcard `*.spacetimewave.com` routes other HTTP application hostnames to Traefik, for example `<app>.spacetimewave.com`.
+Kubernetes Ingress routes application hostnames to service pods. The exact hostname `k8s.spacetimewave.com` routes TCP traffic to the Kubernetes API. The exact hostname `ocr.spacetimewave.com` serves the container registry. The wildcard `*.spacetimewave.com` routes other HTTP application hostnames to Traefik, for example `<app>.spacetimewave.com`.
 
-The named `onprem` tunnel is managed by this repository's Cloudflare module. The connector token is a separate credential retrieved from the Cloudflare dashboard. The tunnel connector, public hostname routes, and Access policies are configured separately. Do not expose the Kubernetes API or registry on a VPS public IP or port.
+The tunnel, named `onprem`, is managed by this repository's Cloudflare module. The connector credential is retrieved from the Cloudflare dashboard. The connector runs on the VPS and forwards the configured hostname routes to local services. Do not expose the Kubernetes API or registry on a VPS public IP or port.
 
 ## 1. Install WSL2 and Ubuntu
 
@@ -132,23 +138,20 @@ Validate the deployment using the following commands
 kubectl -n edge get pods
 kubectl -n registry get pods,pvc,service,ingress
 ```
----
 
-> NEXT STEPS: TO BE VALIDATED
+The OpenTofu configuration in `infrastructure/cloud/modules/cloudflare-org/` creates the tunnel's published routes and DNS records:
 
-In the Cloudflare dashboard, configure the existing tunnel's published application routes:
+- `*.spacetimewave.com` → `http://localhost:80` for application hostnames.
+- `ocr.spacetimewave.com` → `http://localhost:80` for the container registry.
+- `k8s.spacetimewave.com` → TCP service `localhost:6443`.
 
-- `*.spacetimewave.com` → `http://localhost:80` for app hostnames.
-- `ocr.spacetimewave.com` → `http://localhost:80` for the registry.
-- `k8s.spacetimewave.com` → TCP service `localhost:6443`, protected by a Cloudflare Access Service Auth policy for the GitHub Actions service token.
+The OpenTofu configuration also creates/attaches DNS for `k8s.spacetimewave.com`, `ocr.spacetimewave.com`, and wildcard DNS for `*.spacetimewave.com`. Wildcard hostnames are supported by Cloudflare Tunnel; see [Cloudflare wildcard routing](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/configuration-file/#wildcards). The Kubernetes hostname carries TCP traffic and is not an HTTP application URL.
 
-Create/attach DNS for `k8s.spacetimewave.com`, `ocr.spacetimewave.com`, and wildcard DNS for `*.spacetimewave.com` to the tunnel. Wildcard hostnames are supported by Cloudflare Tunnel; see [Cloudflare wildcard routing](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/configuration-file/#wildcards). Configure `k8s.spacetimewave.com` as a TCP Access application. This hostname is for Kubernetes API clients through `cloudflared access tcp`; it is not an HTTP app URL.
-
-The wildcard app route and exact `ocr.spacetimewave.com` registry route target the local Traefik listener for HTTP; Traefik routes `ocr.spacetimewave.com` to the registry Service and app hostnames to their Services. The Kubernetes API uses its own TCP route. Keep the registry and API protected with their separate credentials.
+The wildcard app route and exact `ocr.spacetimewave.com` registry route target the local Traefik listener for HTTP; Traefik routes `ocr.spacetimewave.com` to the registry Service and application hostnames to their Service pods. The Kubernetes API uses its own TCP route.
 
 ### Give each app a scoped Kubernetes identity
 
-Before enabling an app's CI, run `/mnt/c/Javier/Companies/spacetimewave/spacetimewave-org/infrastructure/onprem/scripts/04-provision-app-namespace.sh <namespace>` from Ubuntu as a cluster administrator. It creates a namespace-scoped ServiceAccount, Role, and RoleBinding, then prints a 30-day token once. Save that value as the app repository's protected `KUBE_TOKEN` secret. Get the API CA using `kubectl config view --raw --minify --flatten -o jsonpath='{.clusters[0].cluster.certificate-authority-data}'` and save it as `KUBE_CA_B64`. Do not give CI a cluster-admin kubeconfig. The CI job uses `cloudflared access tcp` with the Access service-token ID/secret to create a local TCP proxy; Kubernetes bearer-token auth and namespace RBAC are still required behind Access.
+Before enabling an app's CI, run `/mnt/c/Javier/Companies/spacetimewave/spacetimewave-org/infrastructure/onprem/scripts/04-provision-app-namespace.sh <namespace>` from Ubuntu as a cluster administrator. It creates a namespace-scoped ServiceAccount, Role, and RoleBinding, then prints a 30-day token once. Save that value as the app repository's protected `KUBE_TOKEN` secret. Get the API CA using `kubectl config view --raw --minify --flatten -o jsonpath='{.clusters[0].cluster.certificate-authority-data}'` and save it as `KUBE_CA_B64`. Do not give CI a cluster-admin kubeconfig; Kubernetes RBAC limits each app identity to its namespace.
 
 ## 5. App repository CI
 
@@ -157,12 +160,11 @@ Each app repository owns its Dockerfile and Helm chart. The chart should support
 Set these protected GitHub Actions secrets/variables:
 
 - `REGISTRY_USERNAME`, `REGISTRY_PASSWORD`: registry login credential.
-- `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`: Cloudflare Access service token for the API application.
 - `KUBE_TOKEN`, `KUBE_CA_B64`: app-specific Kubernetes bearer token and base64-encoded API CA certificate.
 
-Set workflow variables `APP_NAME`, `APP_NAMESPACE`, `APP_HOSTNAME`, `APP_CHART`, `K8S_API_HOST=k8s.spacetimewave.com`, `CONTAINER_REGISTRY_HOST=ocr.spacetimewave.com`, and `BASE_DOMAIN=spacetimewave.com`. The deployment script builds an immutable image tagged by the commit SHA, pushes it, opens the Access TCP proxy, creates an image pull secret in the app namespace, and runs a Helm upgrade/rollout using the scoped Kubernetes identity. Rotate static credentials and keep workflow changes protected.
+Set workflow variables `APP_NAME`, `APP_NAMESPACE`, `APP_HOSTNAME`, `APP_CHART`, `K8S_API_HOST=k8s.spacetimewave.com`, `CONTAINER_REGISTRY_HOST=ocr.spacetimewave.com`, and `BASE_DOMAIN=spacetimewave.com`. The deployment workflow builds an immutable image tagged by the commit SHA, pushes it, creates an image pull secret in the app namespace, and runs a Helm upgrade/rollout using the scoped Kubernetes identity. Keep workflow changes protected.
 
-Cloudflare Access service authentication is an additional gate, not a replacement for Kubernetes authentication. Keep the API bound to WSL localhost. Test the GitHub runner's Access TCP connection, CA validation, and Kubernetes RBAC before relying on deployments. Registry uploads pass through Cloudflare; test with your expected image sizes and plan limits.
+Keep the API bound to WSL localhost. Verify API connectivity, CA validation, and Kubernetes RBAC before relying on deployments. Registry uploads pass through Cloudflare; test with your expected image sizes and plan limits.
 
 ## Scripts
 
