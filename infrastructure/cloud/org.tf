@@ -14,11 +14,13 @@ module "aws_org" {
 module "cloudflare_org" {
   source = "./modules/cloudflare-org"
 
-  account_id    = var.cloudflare_account_id
-  zone_name     = var.cloudflare_zone_name
-  cnames        = var.cloudflare_cnames
-  txt_records   = var.cloudflare_txt_records
-  tunnel_secret = var.cloudflare_tunnel_secret
+  account_id           = var.cloudflare_account_id
+  zone_name            = var.cloudflare_zone_name
+  cnames               = var.cloudflare_cnames
+  txt_records          = var.cloudflare_txt_records
+  tunnel_secret        = var.cloudflare_tunnel_secret
+  tunnel_name          = var.cloudflare_tunnel_name
+  tunnel_ingress_rules = var.cloudflare_tunnel_ingress_rules
 }
 
 # -------------------------------------------------- #

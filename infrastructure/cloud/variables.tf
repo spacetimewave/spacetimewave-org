@@ -62,6 +62,20 @@ variable "cloudflare_tunnel_secret" {
   sensitive   = true
 }
 
+variable "cloudflare_tunnel_name" {
+  description = "Name of the Cloudflare Tunnel."
+  type        = string
+}
+
+variable "cloudflare_tunnel_ingress_rules" {
+  description = "Cloudflare Tunnel hostname and service routes."
+  type = list(object({
+    hostname         = string
+    service          = string
+    service_token_id = optional(string)
+  }))
+}
+
 variable "cloudflare_zone_name" {
   description = "Cloudflare zone name containing the DNS records to manage."
   type        = string

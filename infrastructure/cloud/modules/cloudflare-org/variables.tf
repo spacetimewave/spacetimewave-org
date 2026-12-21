@@ -31,3 +31,17 @@ variable "tunnel_secret" {
   type        = string
   sensitive   = true
 }
+
+variable "tunnel_name" {
+  description = "Name of the Cloudflare Tunnel."
+  type        = string
+}
+
+variable "tunnel_ingress_rules" {
+  description = "Tunnel hostname and service routes. Set service_token_id only on services that require Access service authentication."
+  type = list(object({
+    hostname         = string
+    service          = string
+    service_token_id = optional(string)
+  }))
+}
