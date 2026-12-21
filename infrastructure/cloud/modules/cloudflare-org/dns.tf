@@ -45,6 +45,10 @@ resource "cloudflare_zero_trust_tunnel_cloudflared" "tunnel" {
   tunnel_secret = var.tunnel_secret
 }
 
+locals {
+  tunnel_cname = "${cloudflare_zero_trust_tunnel_cloudflared.tunnel.id}.cfargotunnel.com"
+}
+
 resource "cloudflare_zero_trust_tunnel_cloudflared_config" "tunnel_config" {
   account_id = var.account_id
   tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.tunnel.id
@@ -75,7 +79,7 @@ resource "cloudflare_zero_trust_access_application" "service_token_protected_rou
 
   policies = [{
     name       = "Service token authentication"
-    decision   = "service_auth"
+    decision   = "non_identity"
     precedence = 1
     include = [{
       service_token = { token_id = each.value.service_token_id }
@@ -89,7 +93,7 @@ resource "cloudflare_dns_record" "tunnel_routes" {
   zone_id = cloudflare_zone.domain.id
   name    = each.value.hostname
   type    = "CNAME"
-  content = cloudflare_zero_trust_tunnel_cloudflared.tunnel.cname
+  content = local.tunnel_cname
   proxied = true
   ttl     = 1
 }
