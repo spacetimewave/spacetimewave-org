@@ -34,11 +34,6 @@ resource "cloudflare_dns_record" "txt_records" {
 }
 
 # The tunnel belongs to the Cloudflare organization alongside its DNS zone.
-moved {
-  from = cloudflare_zero_trust_tunnel_cloudflared.onprem
-  to   = cloudflare_zero_trust_tunnel_cloudflared.tunnel
-}
-
 resource "cloudflare_zero_trust_tunnel_cloudflared" "tunnel" {
   account_id    = var.account_id
   name          = var.tunnel_name
