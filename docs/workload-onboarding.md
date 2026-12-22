@@ -77,6 +77,8 @@ Run the following from the repository root in Ubuntu/WSL after confirming the cl
 
     The deployment script builds and pushes `ocr.spacetimewave.com/static/application:<tag>` into the workload's `static` Harbor project, updates the namespace's registry pull secret, and applies the sample `deployment.yaml`.
 
+    Harbor requires blob-mount source names in `project/repository` form. Docker can infer a bare source name such as `static` from local layer metadata and ask Harbor to mount a blob from it. Harbor rejects that invalid source instead of falling back to a normal layer upload. The deploy script exports a local image archive and uses Skopeo to upload it, avoiding Docker's invalid cross-repository mount request.
+
 ### Rotate and revoke workload credentials
 
 Run the credential script as a registry administrator. `rotate` deletes and recreates the workload robot and ServiceAccount, invalidating old Harbor credentials and Kubernetes tokens, and issues fresh credentials. Replace `CONTAINER_REGISTRY_USERNAME`, `CONTAINER_REGISTRY_PASSWORD`, and `K8S_TOKEN` in protected repository secrets immediately. Tokens are requested for 720 hours; Kubernetes may issue a different lifetime. `revoke` deletes the registry robot and Kubernetes service account/RBAC; also delete the repository secrets in its hosting system.

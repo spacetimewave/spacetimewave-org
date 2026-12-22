@@ -27,9 +27,11 @@ umask 077
 export DOCKER_CONFIG="$TMP_DIR/docker-config"
 mkdir -p "$DOCKER_CONFIG"
 
-# Export a local archive, then use Skopeo to upload it. Docker's registry
-# clients attempt a blob mount from the bare project name `static`, which
-# Harbor rejects instead of falling back to a normal layer upload.
+# Harbor expects blob-mount source names in project/repository form, but
+# Docker's layer metadata can make it request a mount from only the project
+# (`static`). Harbor rejects that invalid source instead of falling back to
+# uploading the layer. Exporting an archive and copying it with Skopeo avoids
+# Docker's invalid cross-repository mount request.
 docker buildx create --name "$BUILDER" --driver docker-container >/dev/null
 docker buildx build --builder "$BUILDER" --no-cache --pull --provenance=false \
   --output "type=docker,dest=$TMP_DIR/image.tar" \
