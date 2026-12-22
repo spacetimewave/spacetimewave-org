@@ -53,24 +53,24 @@ Run the following from the repository root in Ubuntu/WSL after confirming the cl
 
    The script prints a namespace-scoped token once. Save it as `K8S_TOKEN` in the application repository's protected secret store.
 
-3. Configure the deployment values and container registry and k8s cluster credentials in `infrastructure/onprem/.env`. Use `.env.base` as base configuration:
+3. Configure all deployment values, container registry and k8s cluster credentials in `infrastructure/onprem/application/.env`. Use `infrastructure/onprem/application/.env.base` as template:
 
    ```bash
    set -a
-   # Provide REGISTRY_USERNAME, REGISTRY_PASSWORD, K8S_TOKEN.
-   source infrastructure/onprem/application/.env
+   source <(sed 's/\r$//' infrastructure/onprem/application/.env)
    set +a
-
-   export APP_NAME=static
-   export APP_NAMESPACE=static
-   export APP_HOSTNAME=static.spacetimewave.com
-   export K8S_API_HOST=k8s.spacetimewave.com
-   export CONTAINER_REGISTRY_HOST=ocr.spacetimewave.com
-
    bash infrastructure/onprem/application/deploy.sh
    ```
 
-   The deployment script requires `REGISTRY_USERNAME`, `REGISTRY_PASSWORD`, `K8S_TOKEN`, and the values above. It builds and pushes an image tagged with `GITHUB_SHA` (or the current short Git commit), updates the namespace's registry pull secret, and applies the sample `deployment.yaml`.
+   Set the following variables in `.env`:
+
+   - `CONTAINER_REGISTRY_HOST`, `REGISTRY_USERNAME`, and `REGISTRY_PASSWORD`.
+   - `K8S_API_HOST`, and `K8S_TOKEN`.
+   - `APP_NAME`, `APP_NAMESPACE`, and `APP_HOSTNAME`. 
+   
+   Keep `.env` private and untracked; `.env.base` is a placeholder template, not a credentials file.:
+
+    The deployment script builds and pushes an image tagged with `GITHUB_SHA` (or the current short Git commit), updates the namespace's registry pull secret, and applies the sample `deployment.yaml`.
 
 4. Verify the rollout and public URL:
 
