@@ -1,6 +1,6 @@
-# Account onboarding
+# Workload onboarding
 
-Account onboarding documentation for **Spacetimewave** workloads.
+Workload onboarding documentation for **Spacetimewave** workloads.
 
 Choose your hosting based on the workload type:
 

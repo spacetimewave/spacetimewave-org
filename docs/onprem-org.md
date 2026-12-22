@@ -161,6 +161,6 @@ The wildcard app route and exact `ocr.spacetimewave.com` registry route target t
 - `infrastructure/onprem/scripts/02-install-cloudflared.sh`: install and enable the Linux tunnel connector.
 - `infrastructure/onprem/scripts/03-install-kubernetes.sh`: install Docker, kubectl, kind, and the cluster.
 - `infrastructure/onprem/scripts/04-install-shared-services.sh`: install Traefik and the authenticated persistent registry.
-- `infrastructure/onprem/scripts/04-provision-app-namespace.sh`: create an application k8s namespace and namespace-scoped deployment identity; see [Account onboarding](account-onboarding.md) for workload deployment steps.
+- `infrastructure/onprem/scripts/04-provision-app-namespace.sh`: create an application k8s namespace and namespace-scoped deployment identity; see [Workload onboarding](workload-onboarding.md) for workload deployment steps.
 
 Keep production workloads in AWS workload accounts. This single-host cluster is a non-production environment.

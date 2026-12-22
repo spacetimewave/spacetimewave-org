@@ -22,7 +22,7 @@ docs/onprem-org.md
 Windows VPS, WSL2 Kubernetes and runbook setup
 ]
 OVERVIEW --> ONBOARD[
-docs/account-onboarding.md
+docs/workload-onboarding.md
 On boarding of AWS accounts or VPS k8s pods for spacetimewave workloads.
 ]
 

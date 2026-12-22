@@ -27,6 +27,6 @@ The AWS organization structure, Cloudflare DNS zone and tunnels, On-prem VPS, re
 - [AWS OpenTofu](aws-otf.md) — configuration, state backend, bootstrap, and deployment lifecycle.
 - [Cloudflare organization](cloudflare-org.md) — DNS zone records, tunnels and boundaries.
 - [On-premises organization](onprem-org.md) — Windows VPS, WSL2 Kubernetes cluster, Cloudflare Tunnel, ingress, container registry, and CI deployments.
-- [Account onboarding](account-onboarding.md) — On boarding of AWS accounts or VPS k8s pods for spacetimewave workloads.
+- [Workload onboarding](workload-onboarding.md) — On boarding of AWS accounts or VPS k8s pods for spacetimewave workloads.
 - [OpenTofu pipeline](otf-pipeline.md) — github action workflow and configuration.
 - [OpenTofu guide](otf.md) — best practices and general reference, separate from the repository setup.
