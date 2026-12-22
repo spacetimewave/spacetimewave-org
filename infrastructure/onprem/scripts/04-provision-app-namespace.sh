@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
 APP_NAMESPACE="${1:?Usage: 04-provision-app-namespace.sh <app-namespace>}"
 if [[ ! "$APP_NAMESPACE" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
-  echo "Namespace must be a lowercase DNS label." >&2
-  exit 1
+  echo "Namespace must be a lowercase DNS label." >&2; exit 1
 fi
-
 kubectl create namespace "$APP_NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n "$APP_NAMESPACE" apply -f - <<EOF
 apiVersion: v1
@@ -49,7 +46,4 @@ roleRef:
   kind: Role
   name: github-deployer
 EOF
-
-echo "Create a 30-day deployment token and store it as the protected K8S_TOKEN secret in the app repository:"
-kubectl -n "$APP_NAMESPACE" create token github-deployer --duration=720h
-echo "Token is namespace-scoped. Rotate it before expiry; do not put it in workflow logs or source control."
+echo "Namespace and limited deployment RBAC are ready for ${APP_NAMESPACE}."

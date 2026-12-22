@@ -16,7 +16,7 @@ flowchart LR
   service --> pods[App pods]
 ```
 
-Kubernetes Ingress routes application hostnames to service pods. The exact hostname `k8s.spacetimewave.com` routes HTTPS traffic to the Kubernetes API. The exact hostname `ocr.spacetimewave.com` serves the container registry. The wildcard `*.spacetimewave.com` routes other HTTP application hostnames to Traefik, for example `<app>.spacetimewave.com`.
+Kubernetes Ingress routes application hostnames to service pods. The exact hostname `k8s.spacetimewave.com` routes HTTPS traffic to the Kubernetes API. The exact hostname `ocr.spacetimewave.com` serves Harbor, a CNCF container registry. The wildcard `*.spacetimewave.com` routes other HTTP application hostnames to Traefik, for example `<app>.spacetimewave.com`.
 
 The tunnel, named `onprem`, is managed by this repository's Cloudflare module. The connector credential is retrieved from the Cloudflare dashboard. The connector runs on the VPS and forwards the configured hostname routes to local services. Do not expose the Kubernetes API or registry on a VPS public IP or port.
 
@@ -127,16 +127,16 @@ If the script reports that Docker group membership changed, close and reopen Ubu
 
 ## 4. Install shared services
 
-In Ubuntu, pass the app domain, registry hostname, and Kubernetes API hostname:
+Edit `infrastructure/onprem/scripts/.env` with the application domain, registry hostname, Kubernetes API hostname, and a strong registry administrator password. This file is ignored by Git, use `.env.base` as template. Load it and run the installer:
 
 ```bash
-BASE_DOMAIN=spacetimewave.com \
-CONTAINER_REGISTRY_DOMAIN=ocr.spacetimewave.com \
-K8S_API_DOMAIN=k8s.spacetimewave.com \
-  bash /mnt/c/Javier/Companies/spacetimewave/spacetimewave-org/infrastructure/onprem/scripts/04-install-shared-services.sh
+set -a
+source <(sed 's/\r$//' infrastructure/onprem/scripts/.env)
+set +a
+bash infrastructure/onprem/scripts/04-install-shared-services.sh
 ```
 
-The script installs Traefik ingress and a persistent registry protected by HTTP basic authentication. It prompts for the registry credential. This registry credential can push and pull. 
+The script installs Traefik ingress and Harbor with persistent registry storage in the Kubernetes `registry` namespace. Harbor advertises its public HTTPS URL for Docker token requests while Traefik forwards the ingress internally over HTTP. Set a strong initial registry administrator password in `CONTAINER_REGISTRY_ADMIN_PASSWORD` inside the `.env` file. Do not use the administrator account for workload deployment or CI.
 
 Validate the deployment using the following commands
 
@@ -160,7 +160,8 @@ The wildcard app route and exact `ocr.spacetimewave.com` registry route target t
 - `infrastructure/onprem/scripts/01-install-wsl.ps1`: install WSL2 and Ubuntu from elevated PowerShell.
 - `infrastructure/onprem/scripts/02-install-cloudflared.sh`: install and enable the Linux tunnel connector.
 - `infrastructure/onprem/scripts/03-install-kubernetes.sh`: install Docker, kubectl, kind, and the cluster.
-- `infrastructure/onprem/scripts/04-install-shared-services.sh`: install Traefik and the authenticated persistent registry.
+- `infrastructure/onprem/scripts/04-install-shared-services.sh`: install Traefik and Harbor.
 - `infrastructure/onprem/scripts/04-provision-app-namespace.sh`: create an application k8s namespace and namespace-scoped deployment identity; see [Workload onboarding](workload-onboarding.md) for workload deployment steps.
+- `infrastructure/onprem/scripts/05-workload-credentials.sh`: create, rotate, and revoke per-workload Harbor and Kubernetes credentials.
 
 Keep production workloads in AWS workload accounts. This single-host cluster is a non-production environment.

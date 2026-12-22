@@ -25,13 +25,13 @@ The owners review the OpenTofu plan and apply the organization change through th
 
 ## Non-production workloads: deploy to the on-prem cluster
 
-This path assumes the VPS, WSL2, Kubernetes, Cloudflare Tunnel, ingress, and container registry have already been configured. If not, the organization owners should follow [On-premises organization](onprem-org.md) sections 1–4 to configure the VPS and shared services.
+This path assumes the VPS, WSL2, Kubernetes, Cloudflare Tunnel, ingress, and Harbor container registry have already been configured. If not, the organization owners should follow [On-premises organization](onprem-org.md) sections 1–4 to configure the VPS and shared services.
 
 ### Deploy workload to the on-prem cluster
 
 Run the following from the repository root in Ubuntu/WSL after confirming the cluster and shared services are ready.
 
-1. Choose an application name, Kubernetes namespace, and public hostname under `spacetimewave.com`. 
+1. Choose an application name, Kubernetes namespace, and public hostname under `spacetimewave.com`.
 
     e.g. Application Name: `static`
 
@@ -51,7 +51,12 @@ Run the following from the repository root in Ubuntu/WSL after confirming the cl
     bash infrastructure/onprem/scripts/04-provision-app-namespace.sh static
     ```
 
-   The script prints a namespace-scoped token once. Save it as `K8S_TOKEN` in the application repository's protected secret store.
+    ```bash
+    sudo apt-get update && sudo apt-get install -y curl jq kubectl skopeo
+    bash infrastructure/onprem/scripts/05-workload-credentials.sh create static https://ocr.spacetimewave.com admin
+    ```
+
+   The credential script prints a project-scoped registry robot credential and a namespace-scoped token once. Save them as `CONTAINER_REGISTRY_USERNAME`, `CONTAINER_REGISTRY_PASSWORD`, and `K8S_TOKEN` in the application repository's protected secret store. The private registry project is named for the workload; its robot can push and pull only that project's repository. In `.env`, quote both registry values with single quotes; Harbor robot usernames contain `$`, which Bash expands if left unquoted.
 
 3. Configure all deployment values, container registry and k8s cluster credentials in `infrastructure/onprem/application/.env`. Use `infrastructure/onprem/application/.env.base` as template:
 
@@ -64,13 +69,32 @@ Run the following from the repository root in Ubuntu/WSL after confirming the cl
 
    Set the following variables in `.env`:
 
-   - `CONTAINER_REGISTRY_HOST`, `REGISTRY_USERNAME`, and `REGISTRY_PASSWORD`.
+   - `CONTAINER_REGISTRY_HOST` (for example `ocr.spacetimewave.com`), `CONTAINER_REGISTRY_USERNAME`, and `CONTAINER_REGISTRY_PASSWORD`.
    - `K8S_API_HOST`, and `K8S_TOKEN`.
-   - `APP_NAME`, `APP_NAMESPACE`, and `APP_HOSTNAME`. 
-   
+   - `APP_NAME`, `APP_NAMESPACE`, and `APP_HOSTNAME`.
+
    Keep `.env` private and untracked; `.env.base` is a placeholder template, not a credentials file.:
 
-    The deployment script builds and pushes an image tagged with `GITHUB_SHA` (or the current short Git commit), updates the namespace's registry pull secret, and applies the sample `deployment.yaml`.
+    The deployment script builds and pushes `ocr.spacetimewave.com/static/application:<tag>` into the workload's `static` Harbor project, updates the namespace's registry pull secret, and applies the sample `deployment.yaml`.
+
+### Rotate and revoke workload credentials
+
+Run the credential script as a registry administrator. `rotate` deletes and recreates the workload robot and ServiceAccount, invalidating old Harbor credentials and Kubernetes tokens, and issues fresh credentials. Replace `CONTAINER_REGISTRY_USERNAME`, `CONTAINER_REGISTRY_PASSWORD`, and `K8S_TOKEN` in protected repository secrets immediately. Tokens are requested for 720 hours; Kubernetes may issue a different lifetime. `revoke` deletes the registry robot and Kubernetes service account/RBAC; also delete the repository secrets in its hosting system.
+
+```bash
+bash infrastructure/onprem/scripts/05-workload-credentials.sh rotate static https://ocr.spacetimewave.com admin
+bash infrastructure/onprem/scripts/05-workload-credentials.sh revoke static https://ocr.spacetimewave.com admin
+```
+
+To remove a registry project and all its images, use the separate project removal script. It asks you to type the project name before deleting:
+
+```bash
+bash infrastructure/onprem/scripts/06-remove-registry-project.sh static https://ocr.spacetimewave.com admin
+```
+
+### Verify isolation
+
+Before enabling workload CI, use its registry credentials to `docker login`, push a uniquely tagged image under `ocr.spacetimewave.com/static/application`, and pull it. Confirm access to a second workload project fails. With its Kubernetes token, confirm namespace deployment API access succeeds and a request against another namespace returns forbidden. After rotation, verify the old registry credentials fail; after revocation, verify both old registry credentials and the Kubernetes token fail. These checks require the live registry and cluster and must be performed by the operator.
 
 4. Verify the rollout and public URL:
 
@@ -81,7 +105,7 @@ Run the following from the repository root in Ubuntu/WSL after confirming the cl
     ```
 
     Inside the VPS (only for cluster administrators)
-    
+
     ```bash
     kubectl --context kind-spacetimewave -n static get deployments,pods,services,ingresses
     ```

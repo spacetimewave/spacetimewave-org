@@ -4,21 +4,22 @@ set -euo pipefail
 : "${APP_NAMESPACE:?Set APP_NAMESPACE to the pre-provisioned Kubernetes namespace}"
 : "${APP_HOSTNAME:?Set APP_HOSTNAME to the public hostname for this app}"
 : "${CONTAINER_REGISTRY_HOST:?Set CONTAINER_REGISTRY_HOST to the registry hostname}"
-: "${REGISTRY_USERNAME:?Set REGISTRY_USERNAME}"
-: "${REGISTRY_PASSWORD:?Set REGISTRY_PASSWORD}"
+: "${CONTAINER_REGISTRY_USERNAME:?Set CONTAINER_REGISTRY_USERNAME}"
+: "${CONTAINER_REGISTRY_PASSWORD:?Set CONTAINER_REGISTRY_PASSWORD}"
 : "${K8S_API_HOST:?Set K8S_API_HOST to the Kubernetes API host}"
 : "${K8S_TOKEN:?Set K8S_TOKEN to the namespace-scoped deployment token}"
 : "${GITHUB_SHA:=$(git rev-parse --short HEAD)}"
 
-for tool in docker curl base64 sed awk grep head tr; do
+for tool in docker skopeo curl base64 sed awk grep head tr; do
   command -v "$tool" >/dev/null || { echo "Missing required tool: $tool" >&2; exit 1; }
 done
 
 APP_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-IMAGE="${CONTAINER_REGISTRY_HOST}/${APP_NAME}:${GITHUB_SHA}"
+IMAGE="${CONTAINER_REGISTRY_HOST}/${APP_NAME}/application:${GITHUB_SHA}"
 TMP_DIR="$(mktemp -d)"
+BUILDER="onprem-${APP_NAME}-$$"
 cleanup() {
-  docker logout "$CONTAINER_REGISTRY_HOST" >/dev/null 2>&1 || true
+  docker buildx rm "$BUILDER" >/dev/null 2>&1 || true
   rm -rf "$TMP_DIR"
 }
 trap cleanup EXIT
@@ -26,8 +27,18 @@ umask 077
 export DOCKER_CONFIG="$TMP_DIR/docker-config"
 mkdir -p "$DOCKER_CONFIG"
 
-printf '%s' "$REGISTRY_PASSWORD" | docker login "$CONTAINER_REGISTRY_HOST" --username "$REGISTRY_USERNAME" --password-stdin
-docker buildx build --push --tag "$IMAGE" "$APP_DIR"
+# Export a local archive, then use Skopeo to upload it. Docker's registry
+# clients attempt a blob mount from the bare project name `static`, which
+# Harbor rejects instead of falling back to a normal layer upload.
+docker buildx create --name "$BUILDER" --driver docker-container >/dev/null
+docker buildx build --builder "$BUILDER" --no-cache --pull --provenance=false \
+  --output "type=docker,dest=$TMP_DIR/image.tar" \
+  --tag "spacetimewave/${APP_NAME}:${GITHUB_SHA}" "$APP_DIR"
+printf '%s' "$CONTAINER_REGISTRY_PASSWORD" | skopeo login \
+  --authfile "$TMP_DIR/registry-auth.json" \
+  --username "$CONTAINER_REGISTRY_USERNAME" --password-stdin "$CONTAINER_REGISTRY_HOST"
+skopeo copy --authfile "$TMP_DIR/registry-auth.json" \
+  "docker-archive:$TMP_DIR/image.tar" "docker://${IMAGE}"
 
 API_URL="https://${K8S_API_HOST}"
 CURL_API=(curl --silent --show-error --fail-with-body --location --max-redirs 3
@@ -51,8 +62,10 @@ if [[ "$ready" -ne 1 ]]; then
   exit 1
 fi
 
-REGISTRY_AUTH_B64="$(base64 < "$DOCKER_CONFIG/config.json" | tr -d '\n')"
-SECRET_JSON="$(printf '{"apiVersion":"v1","kind":"Secret","metadata":{"name":"registry-credentials","namespace":"%s"},"type":"kubernetes.io/dockerconfigjson","data":{".dockerconfigjson":"%s"}}' "$APP_NAMESPACE" "$REGISTRY_AUTH_B64")"
+REGISTRY_AUTH="$(printf '%s' "${CONTAINER_REGISTRY_USERNAME}:${CONTAINER_REGISTRY_PASSWORD}" | base64 | tr -d '\n')"
+DOCKER_CONFIG_JSON="$(printf '{"auths":{"%s":{"auth":"%s"}}}' "$CONTAINER_REGISTRY_HOST" "$REGISTRY_AUTH")"
+DOCKER_CONFIG_B64="$(printf '%s' "$DOCKER_CONFIG_JSON" | base64 | tr -d '\n')"
+SECRET_JSON="$(printf '{"apiVersion":"v1","kind":"Secret","metadata":{"name":"registry-credentials","namespace":"%s"},"type":"kubernetes.io/dockerconfigjson","data":{".dockerconfigjson":"%s"}}' "$APP_NAMESPACE" "$DOCKER_CONFIG_B64")"
 "${CURL_API[@]}" -X PATCH -H 'Content-Type: application/apply-patch+yaml' \
   --data-binary "$SECRET_JSON" \
   "${NAMESPACE_URL}/secrets/registry-credentials?fieldManager=onprem-deploy&force=true" >/dev/null
