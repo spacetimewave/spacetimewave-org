@@ -20,26 +20,21 @@ metadata:
   name: github-deployer
 rules:
   - apiGroups: [""]
-    resources: ["configmaps", "persistentvolumeclaims", "secrets", "services", "serviceaccounts"]
-    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+    resources: ["secrets"]
+    resourceNames: ["registry-credentials"]
+    verbs: ["get", "patch"]
   - apiGroups: [""]
-    resources: ["namespaces"]
-    verbs: ["get"]
+    resources: ["services"]
+    verbs: ["get", "list", "create", "patch"]
   - apiGroups: [""]
-    resources: ["pods"]
-    verbs: ["get", "list", "watch"]
-  - apiGroups: [""]
-    resources: ["events"]
+    resources: ["pods", "events"]
     verbs: ["get", "list", "watch"]
   - apiGroups: ["apps"]
-    resources: ["deployments", "replicasets", "statefulsets", "daemonsets"]
-    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
-  - apiGroups: ["batch"]
-    resources: ["jobs", "cronjobs"]
-    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "patch"]
   - apiGroups: ["networking.k8s.io"]
     resources: ["ingresses"]
-    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+    verbs: ["get", "list", "create", "patch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -55,6 +50,6 @@ roleRef:
   name: github-deployer
 EOF
 
-echo "Create a 30-day deployment token and store it as the protected KUBE_TOKEN secret in the app repository:"
+echo "Create a 30-day deployment token and store it as the protected K8S_TOKEN secret in the app repository:"
 kubectl -n "$APP_NAMESPACE" create token github-deployer --duration=720h
 echo "Token is namespace-scoped. Rotate it before expiry; do not put it in workflow logs or source control."

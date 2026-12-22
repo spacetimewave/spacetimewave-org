@@ -67,7 +67,7 @@ while IFS= read -r -d '' manifest; do
   kind="$(sed -n 's/^kind: *//p' <<< "$manifest" | head -n 1)"
   name="$(sed -n 's/^  name: *//p' <<< "$manifest" | head -n 1)"
   case "$kind" in
-    Deployment) resource=deployments; group_path=/apis/apps/v1 ;;
+  Deployment) resource=deployments; group_path=/apis/apps/v1 ;;
     Service) resource=services; group_path=/api/v1 ;;
     Ingress) resource=ingresses; group_path=/apis/networking.k8s.io/v1 ;;
     *) echo "Unsupported manifest kind: ${kind}" >&2; exit 1 ;;
