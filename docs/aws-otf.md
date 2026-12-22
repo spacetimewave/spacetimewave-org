@@ -6,7 +6,7 @@ This guide covers how this repository uses OpenTofu for the AWS organization fou
 
 - `bootstrap.tf` defines the S3 state bucket in the AWS management account. It uses versioning, encryption, public access blocks, object lock, and `prevent_destroy`; the S3 backend uses a lock file.
 - The AWS provider is restricted to `aws_account_id`.
-- The management account contains the AWS Organization and GitHub OIDC pipeline role. The role currently has `AdministratorAccess`; see the [pipeline guide](github-action.md) for workflow behavior and permissions.
+- The management account contains the AWS Organization and GitHub OIDC pipeline role. The role currently has `AdministratorAccess`; see the [pipeline guide](otf-pipeline.md) for workflow behavior and permissions.
 - `PROD_TFVARS` provides protected variable values in CI. Keep the local `prod.tfvars` protected and ignored.
 
 ## First-time bootstrap

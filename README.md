@@ -21,6 +21,10 @@ OVERVIEW --> ONPREM[
 docs/onprem-org.md
 Windows VPS, WSL2 Kubernetes and runbook setup
 ]
+OVERVIEW --> ONBOARD[
+docs/account-onboarding.md
+On boarding of AWS accounts or VPS k8s pods for spacetimewave workloads.
+]
 
 AWS --> AWSOTF[
 docs/aws-otf.md

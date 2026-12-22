@@ -155,56 +155,12 @@ The OpenTofu configuration also creates/attaches DNS for `k8s.spacetimewave.com`
 
 The wildcard app route and exact `ocr.spacetimewave.com` registry route target the local Traefik listener for HTTP; Traefik routes `ocr.spacetimewave.com` to the registry Service and application hostnames to their Service pods. The Kubernetes API uses an HTTPS origin route so cloudflared speaks TLS to port 6443.
 
----
-
-## 5. Deploy the HTTP application locally
-
-### Give each app a scoped Kubernetes identity
-
-Run the following from the repository root in Ubuntu/WSL. Confirm the cluster and shared services are ready first.
-
-Provision a namespace as a cluster administrator:
-
-```bash
-bash /mnt/c/Javier/Companies/spacetimewave/spacetimewave-org/infrastructure/onprem/scripts/04-provision-app-namespace.sh static
-```
-
-The script prints a namespace-scoped token once. Save it as `K8S_TOKEN` in your protected app-repository secret store. The sample deploy helper connects directly to the public Kubernetes API hostname and authenticates to Kubernetes with `K8S_TOKEN`.
-
-Load the registry credentials from `infrastructure/onprem/.env` (that file is local and must not be committed), then configure the sample deployment values:
-
-```bash
-set -a
-source infrastructure/onprem/.env
-set +a
-
-export APP_NAME=static
-export APP_NAMESPACE=static
-export APP_HOSTNAME=static.spacetimewave.com
-export K8S_API_HOST=k8s.spacetimewave.com
-export CONTAINER_REGISTRY_HOST=ocr.spacetimewave.com
-
-bash infrastructure/onprem/application/deploy.sh
-```
-
-The script builds the Dockerfile in `infrastructure/onprem/application/`, tags the image with `GITHUB_SHA` (or the current short Git commit), pushes it to the on-prem registry, updates the namespace's registry pull secret, and applies `deployment.yaml`. The manifest creates a Deployment, Service, and Ingress; verify the rollout and app URL:
-
-```bash
-kubectl --context kind-spacetimewave -n static get deployments,pods,services,ingresses
-curl -fsS https://static.spacetimewave.com/
-```
-
-The hostnames above are examples; use the hostnames configured in Cloudflare and the cluster. `K8S_API_HOST` must resolve to a reachable public HTTPS route to the Kubernetes API. `K8S_TOKEN` authenticates to Kubernetes and must be authorized for the target namespace. `CONTAINER_REGISTRY_HOST` must resolve to the on-prem registry route, and the registry credential must allow image push and pull. Keep these values in a local ignored env file or protected secret store, never in source control.
-
 ## Scripts
 
 - `infrastructure/onprem/scripts/01-install-wsl.ps1`: install WSL2 and Ubuntu from elevated PowerShell.
 - `infrastructure/onprem/scripts/02-install-cloudflared.sh`: install and enable the Linux tunnel connector.
 - `infrastructure/onprem/scripts/03-install-kubernetes.sh`: install Docker, kubectl, kind, and the cluster.
 - `infrastructure/onprem/scripts/04-install-shared-services.sh`: install Traefik and the authenticated persistent registry.
-- `infrastructure/onprem/scripts/04-provision-app-namespace.sh`: create an app namespace and namespace-scoped deployment identity.
-- `infrastructure/onprem/application/Dockerfile`: plain BusyBox HTTP sample container.
-- `infrastructure/onprem/application/deployment.yaml`: sample Deployment, Service, and Ingress.
-- `infrastructure/onprem/application/deploy.sh`: local helper to build, push, and deploy the sample through the K8s API hostname.
+- `infrastructure/onprem/scripts/04-provision-app-namespace.sh`: create an application k8s namespace and namespace-scoped deployment identity; see [Account onboarding](account-onboarding.md) for workload deployment steps.
 
 Keep production workloads in AWS workload accounts. This single-host cluster is a non-production environment.
