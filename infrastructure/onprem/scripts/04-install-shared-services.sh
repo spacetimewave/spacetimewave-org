@@ -64,6 +64,11 @@ spec:
               value: "Spacetimewave Registry"
             - name: REGISTRY_AUTH_HTPASSWD_PATH
               value: /auth/htpasswd
+            # Traefik and Cloudflare terminate/forward HTTP. Relative upload
+            # locations avoid registry clients following a proxy-generated URL
+            # that drops the Authorization header on blob PUT requests.
+            - name: REGISTRY_HTTP_RELATIVEURLS
+              value: "true"
           volumeMounts:
             - name: data
               mountPath: /var/lib/registry
@@ -115,6 +120,6 @@ cat <<EOF
 Shared services are ready. Configure these Cloudflare Tunnel routes:
   *.${BASE_DOMAIN} -> http://localhost:80 (apps)
   ${CONTAINER_REGISTRY_DOMAIN} -> http://localhost:80 (registry)
-  ${K8S_API_DOMAIN} -> tcp://localhost:6443 (Kubernetes API; protect with Access Service Auth)
+  ${K8S_API_DOMAIN} -> https://localhost:6443 (Kubernetes API; the local API certificate is not publicly trusted)
 Registry uses basic auth, allowing both push and pull. Store its credential as protected GitHub secrets.
 EOF

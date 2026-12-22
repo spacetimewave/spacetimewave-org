@@ -16,7 +16,7 @@ flowchart LR
   service --> pods[App pods]
 ```
 
-Kubernetes Ingress routes application hostnames to service pods. The exact hostname `k8s.spacetimewave.com` routes TCP traffic to the Kubernetes API. The exact hostname `ocr.spacetimewave.com` serves the container registry. The wildcard `*.spacetimewave.com` routes other HTTP application hostnames to Traefik, for example `<app>.spacetimewave.com`.
+Kubernetes Ingress routes application hostnames to service pods. The exact hostname `k8s.spacetimewave.com` routes HTTPS traffic to the Kubernetes API. The exact hostname `ocr.spacetimewave.com` serves the container registry. The wildcard `*.spacetimewave.com` routes other HTTP application hostnames to Traefik, for example `<app>.spacetimewave.com`.
 
 The tunnel, named `onprem`, is managed by this repository's Cloudflare module. The connector credential is retrieved from the Cloudflare dashboard. The connector runs on the VPS and forwards the configured hostname routes to local services. Do not expose the Kubernetes API or registry on a VPS public IP or port.
 
@@ -85,6 +85,12 @@ Tunnel token > eyJh...
 Run cloudflared with this token, for example as TUNNEL_TOKEN in Docker or Kubernetes. Anyone with it can run this tunnel.
 ```
 
+Enter your repository folder.
+
+```bash
+cd /mnt/c/Javier/Companies/spacetimewave/spacetimewave-org/infrastructure/onprem/scripts/
+```
+
 Then create the connector in Ubuntu, run:
 
 ```bash
@@ -143,28 +149,52 @@ The OpenTofu configuration in `infrastructure/cloud/modules/cloudflare-org/` cre
 
 - `*.spacetimewave.com` → `http://localhost:80` for application hostnames.
 - `ocr.spacetimewave.com` → `http://localhost:80` for the container registry.
-- `k8s.spacetimewave.com` → TCP service `localhost:6443`.
+- `k8s.spacetimewave.com` → HTTPS service `https://localhost:6443`. The tunnel skips origin certificate verification because the local kind API certificate is not publicly trusted.
 
 The OpenTofu configuration also creates/attaches DNS for `k8s.spacetimewave.com`, `ocr.spacetimewave.com`, and wildcard DNS for `*.spacetimewave.com`. Wildcard hostnames are supported by Cloudflare Tunnel; see [Cloudflare wildcard routing](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/configuration-file/#wildcards). The Kubernetes hostname carries TCP traffic and is not an HTTP application URL.
 
-The wildcard app route and exact `ocr.spacetimewave.com` registry route target the local Traefik listener for HTTP; Traefik routes `ocr.spacetimewave.com` to the registry Service and application hostnames to their Service pods. The Kubernetes API uses its own TCP route.
+The wildcard app route and exact `ocr.spacetimewave.com` registry route target the local Traefik listener for HTTP; Traefik routes `ocr.spacetimewave.com` to the registry Service and application hostnames to their Service pods. The Kubernetes API uses an HTTPS origin route so cloudflared speaks TLS to port 6443.
+
+---
+
+## 5. Deploy the HTTP application locally
 
 ### Give each app a scoped Kubernetes identity
 
-Before enabling an app's CI, run `/mnt/c/Javier/Companies/spacetimewave/spacetimewave-org/infrastructure/onprem/scripts/04-provision-app-namespace.sh <namespace>` from Ubuntu as a cluster administrator. It creates a namespace-scoped ServiceAccount, Role, and RoleBinding, then prints a 30-day token once. Save that value as the app repository's protected `KUBE_TOKEN` secret. Get the API CA using `kubectl config view --raw --minify --flatten -o jsonpath='{.clusters[0].cluster.certificate-authority-data}'` and save it as `KUBE_CA_B64`. Do not give CI a cluster-admin kubeconfig; Kubernetes RBAC limits each app identity to its namespace.
+Run the following from the repository root in Ubuntu/WSL. Confirm the cluster and shared services are ready first.
 
-## 5. App repository CI
+Provision a namespace as a cluster administrator:
 
-Each app repository owns its Dockerfile and Helm chart. The chart should support values `image.repository`, `image.tag`, `imagePullSecrets`, and `ingress.host`, and create a Deployment named to match `APP_NAME`; set `APP_HOSTNAME` to `<app>.spacetimewave.com`. Copy/use `/mnt/c/Javier/Companies/spacetimewave/spacetimewave-org/infrastructure/onprem/scripts/05-deploy-app.sh` in the workflow after installing Docker Buildx, Helm, kubectl, and cloudflared on the GitHub runner. Pre-create the app namespace and deployment identity as described above; CI must not create namespaces or RBAC.
+```bash
+bash /mnt/c/Javier/Companies/spacetimewave/spacetimewave-org/infrastructure/onprem/scripts/04-provision-app-namespace.sh static
+```
 
-Set these protected GitHub Actions secrets/variables:
+The script prints a namespace-scoped token once. Save it as `K8S_TOKEN` in your protected app-repository secret store. The sample deploy helper connects directly to the public Kubernetes API hostname and authenticates to Kubernetes with `K8S_TOKEN`.
 
-- `REGISTRY_USERNAME`, `REGISTRY_PASSWORD`: registry login credential.
-- `KUBE_TOKEN`, `KUBE_CA_B64`: app-specific Kubernetes bearer token and base64-encoded API CA certificate.
+Load the registry credentials from `infrastructure/onprem/.env` (that file is local and must not be committed), then configure the sample deployment values:
 
-Set workflow variables `APP_NAME`, `APP_NAMESPACE`, `APP_HOSTNAME`, `APP_CHART`, `K8S_API_HOST=k8s.spacetimewave.com`, `CONTAINER_REGISTRY_HOST=ocr.spacetimewave.com`, and `BASE_DOMAIN=spacetimewave.com`. The deployment workflow builds an immutable image tagged by the commit SHA, pushes it, creates an image pull secret in the app namespace, and runs a Helm upgrade/rollout using the scoped Kubernetes identity. Keep workflow changes protected.
+```bash
+set -a
+source infrastructure/onprem/.env
+set +a
 
-Keep the API bound to WSL localhost. Verify API connectivity, CA validation, and Kubernetes RBAC before relying on deployments. Registry uploads pass through Cloudflare; test with your expected image sizes and plan limits.
+export APP_NAME=static
+export APP_NAMESPACE=static
+export APP_HOSTNAME=static.spacetimewave.com
+export K8S_API_HOST=k8s.spacetimewave.com
+export CONTAINER_REGISTRY_HOST=ocr.spacetimewave.com
+
+bash infrastructure/onprem/application/deploy.sh
+```
+
+The script builds the Dockerfile in `infrastructure/onprem/application/`, tags the image with `GITHUB_SHA` (or the current short Git commit), pushes it to the on-prem registry, updates the namespace's registry pull secret, and applies `deployment.yaml`. The manifest creates a Deployment, Service, and Ingress; verify the rollout and app URL:
+
+```bash
+kubectl --context kind-spacetimewave -n static get deployments,pods,services,ingresses
+curl -fsS https://static.spacetimewave.com/
+```
+
+The hostnames above are examples; use the hostnames configured in Cloudflare and the cluster. `K8S_API_HOST` must resolve to a reachable public HTTPS route to the Kubernetes API. `K8S_TOKEN` authenticates to Kubernetes and must be authorized for the target namespace. `CONTAINER_REGISTRY_HOST` must resolve to the on-prem registry route, and the registry credential must allow image push and pull. Keep these values in a local ignored env file or protected secret store, never in source control.
 
 ## Scripts
 
@@ -173,6 +203,8 @@ Keep the API bound to WSL localhost. Verify API connectivity, CA validation, and
 - `infrastructure/onprem/scripts/03-install-kubernetes.sh`: install Docker, kubectl, kind, and the cluster.
 - `infrastructure/onprem/scripts/04-install-shared-services.sh`: install Traefik and the authenticated persistent registry.
 - `infrastructure/onprem/scripts/04-provision-app-namespace.sh`: create an app namespace and namespace-scoped deployment identity.
-- `infrastructure/onprem/scripts/05-deploy-app.sh`: CI helper to build, push, and deploy an app.
+- `infrastructure/onprem/application/Dockerfile`: plain BusyBox HTTP sample container.
+- `infrastructure/onprem/application/deployment.yaml`: sample Deployment, Service, and Ingress.
+- `infrastructure/onprem/application/deploy.sh`: local helper to build, push, and deploy the sample through the K8s API hostname.
 
 Keep production workloads in AWS workload accounts. This single-host cluster is a non-production environment.
