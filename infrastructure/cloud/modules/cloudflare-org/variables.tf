@@ -43,5 +43,6 @@ variable "tunnel_ingress_rules" {
     hostname         = string
     service          = string
     service_token_id = optional(string)
+    no_tls_verify    = optional(bool, false)
   }))
 }

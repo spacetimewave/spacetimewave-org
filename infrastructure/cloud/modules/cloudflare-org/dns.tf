@@ -53,6 +53,7 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "tunnel_config" {
       for route in var.tunnel_ingress_rules : {
         hostname = route.hostname
         service  = route.service
+        origin_request = { no_tls_verify = route.no_tls_verify }
       }
     ], [{ service = "http_status:404" }])
   }
