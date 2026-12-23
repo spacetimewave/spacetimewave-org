@@ -48,12 +48,12 @@ Run the following from the repository root in Ubuntu/WSL after confirming the cl
 3. Ask a cluster administrator to provision a namespace and namespace-scoped deployment token:
 
     ```bash
-    bash infrastructure/onprem/scripts/04-provision-app-namespace.sh static
+    bash infrastructure/onprem/scripts/provision-app-namespace.sh static
     ```
 
     ```bash
     sudo apt-get update && sudo apt-get install -y curl jq kubectl skopeo
-    bash infrastructure/onprem/scripts/05-workload-credentials.sh create static https://ocr.spacetimewave.com admin
+    bash infrastructure/onprem/scripts/workload-credentials.sh create static https://ocr.spacetimewave.com admin
     ```
 
    The credential script prints a project-scoped registry robot credential and a namespace-scoped token once. Save them as `CONTAINER_REGISTRY_USERNAME`, `CONTAINER_REGISTRY_PASSWORD`, and `K8S_TOKEN` in the application repository's protected secret store. The private registry project is named for the workload; its robot can push and pull only that project's repository. In `.env`, quote both registry values with single quotes; Harbor robot usernames contain `$`, which Bash expands if left unquoted.
@@ -84,14 +84,14 @@ Run the following from the repository root in Ubuntu/WSL after confirming the cl
 Run the credential script as a registry administrator. `rotate` deletes and recreates the workload robot and ServiceAccount, invalidating old Harbor credentials and Kubernetes tokens, and issues fresh credentials. Replace `CONTAINER_REGISTRY_USERNAME`, `CONTAINER_REGISTRY_PASSWORD`, and `K8S_TOKEN` in protected repository secrets immediately. Tokens are requested for 720 hours; Kubernetes may issue a different lifetime. `revoke` deletes the registry robot and Kubernetes service account/RBAC; also delete the repository secrets in its hosting system.
 
 ```bash
-bash infrastructure/onprem/scripts/05-workload-credentials.sh rotate static https://ocr.spacetimewave.com admin
-bash infrastructure/onprem/scripts/05-workload-credentials.sh revoke static https://ocr.spacetimewave.com admin
+bash infrastructure/onprem/scripts/workload-credentials.sh rotate static https://ocr.spacetimewave.com admin
+bash infrastructure/onprem/scripts/workload-credentials.sh revoke static https://ocr.spacetimewave.com admin
 ```
 
 To remove a registry project and all its images, use the separate project removal script. It asks you to type the project name before deleting:
 
 ```bash
-bash infrastructure/onprem/scripts/06-remove-registry-project.sh static https://ocr.spacetimewave.com admin
+bash infrastructure/onprem/scripts/remove-registry-project.sh static https://ocr.spacetimewave.com admin
 ```
 
 ### Verify isolation

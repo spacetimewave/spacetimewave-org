@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ACTION="${1:?Usage: 05-workload-credentials.sh create|rotate|revoke <workload> <registry-url> <admin-user>}"
+ACTION="${1:?Usage: workload-credentials.sh create|rotate|revoke <workload> <registry-url> <admin-user>}"
 APP="${2:?Provide a workload name (DNS label)}"
 CONTAINER_REGISTRY_URL="${3:?Provide registry URL, e.g. https://ocr.spacetimewave.com}"
 ADMIN_USER="${4:?Provide Harbor administrator username}"
@@ -80,7 +80,7 @@ case "$ACTION" in
       exit 1
     }
     printf 'Harbor robot username: %s\nHarbor robot secret: %s\n' "$ROBOT_USERNAME" "$ROBOT_SECRET"
-    bash "$(dirname -- "${BASH_SOURCE[0]}")/04-provision-app-namespace.sh" "$APP"
+    bash "$(dirname -- "${BASH_SOURCE[0]}")/provision-app-namespace.sh" "$APP"
     echo "Kubernetes deployment token (request is for 720h; server may adjust lifetime):"
     kubectl -n "$APP" create token github-deployer --duration=720h
     ;;
