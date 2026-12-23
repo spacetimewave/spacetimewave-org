@@ -133,7 +133,7 @@ Edit `infrastructure/onprem/scripts/.env` with the application domain, registry 
 set -a
 source <(sed 's/\r$//' infrastructure/onprem/scripts/.env)
 set +a
-bash infrastructure/onprem/scripts/install-shared-services.sh
+bash infrastructure/onprem/scripts/install-services.sh
 ```
 
 The script installs Traefik ingress and Harbor with persistent registry storage in the Kubernetes `registry` namespace. Harbor advertises its public HTTPS URL for Docker token requests while Traefik forwards the ingress internally over HTTP. Set a strong initial registry administrator password in `CONTAINER_REGISTRY_ADMIN_PASSWORD` inside the `.env` file. Do not use the administrator account for workload deployment or CI.
@@ -160,8 +160,8 @@ The wildcard app route and exact `ocr.spacetimewave.com` registry route target t
 - `infrastructure/onprem/scripts/install-wsl.ps1`: install WSL2 and Ubuntu from elevated PowerShell.
 - `infrastructure/onprem/scripts/install-cloudflared.sh`: install and enable the Linux tunnel connector.
 - `infrastructure/onprem/scripts/install-kubernetes.sh`: install Docker, kubectl, kind, and the cluster.
-- `infrastructure/onprem/scripts/install-shared-services.sh`: install Traefik and Harbor.
-- `infrastructure/onprem/scripts/provision-app-namespace.sh`: create an application k8s namespace and namespace-scoped deployment identity; see [Workload onboarding](workload-onboarding.md) for workload deployment steps.
+- `infrastructure/onprem/scripts/install-services.sh`: install Traefik and Harbor.
+- `infrastructure/onprem/scripts/create-kubernetes-namespace.sh`: create an application k8s namespace and namespace-scoped deployment identity; see [Workload onboarding](workload-onboarding.md) for workload deployment steps.
 - `infrastructure/onprem/scripts/workload-credentials.sh`: create, rotate, and revoke per-workload Harbor and Kubernetes credentials.
 
 Keep production workloads in AWS workload accounts. This single-host cluster is a non-production environment.

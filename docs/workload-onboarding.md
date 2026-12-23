@@ -48,7 +48,7 @@ Run the following from the repository root in Ubuntu/WSL after confirming the cl
 3. Ask a cluster administrator to provision a namespace and namespace-scoped deployment token:
 
     ```bash
-    bash infrastructure/onprem/scripts/provision-app-namespace.sh static
+    bash infrastructure/onprem/scripts/create-kubernetes-namespace.sh static
     ```
 
     ```bash
@@ -91,7 +91,7 @@ bash infrastructure/onprem/scripts/workload-credentials.sh revoke static https:/
 To remove a registry project and all its images, use the separate project removal script. It asks you to type the project name before deleting:
 
 ```bash
-bash infrastructure/onprem/scripts/remove-registry-project.sh static https://ocr.spacetimewave.com admin
+bash infrastructure/onprem/scripts/remove-workload.sh static https://ocr.spacetimewave.com admin
 ```
 
 ### Verify isolation

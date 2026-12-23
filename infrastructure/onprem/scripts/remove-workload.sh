@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-APP="${1:?Usage: remove-registry-project.sh <project-name> <registry-url> <admin-user>}"
+APP="${1:?Usage: remove-workload.sh <project-name> <registry-url> <admin-user>}"
 CONTAINER_REGISTRY_URL="${2:?Provide registry URL, e.g. https://ocr.spacetimewave.com}"
 ADMIN_USER="${3:?Provide registry administrator username}"
 [[ "$APP" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || { echo "Invalid project name" >&2; exit 1; }

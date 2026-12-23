@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-APP_NAMESPACE="${1:?Usage: provision-app-namespace.sh <app-namespace>}"
+APP_NAMESPACE="${1:?Usage: create-kubernetes-namespace.sh <app-namespace>}"
 if [[ ! "$APP_NAMESPACE" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
   echo "Namespace must be a lowercase DNS label." >&2; exit 1
 fi

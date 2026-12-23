@@ -80,7 +80,7 @@ case "$ACTION" in
       exit 1
     }
     printf 'Harbor robot username: %s\nHarbor robot secret: %s\n' "$ROBOT_USERNAME" "$ROBOT_SECRET"
-    bash "$(dirname -- "${BASH_SOURCE[0]}")/provision-app-namespace.sh" "$APP"
+    bash "$(dirname -- "${BASH_SOURCE[0]}")/create-kubernetes-namespace.sh" "$APP"
     echo "Kubernetes deployment token (request is for 720h; server may adjust lifetime):"
     kubectl -n "$APP" create token github-deployer --duration=720h
     ;;
