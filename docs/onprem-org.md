@@ -88,13 +88,13 @@ Run cloudflared with this token, for example as TUNNEL_TOKEN in Docker or Kubern
 Enter your repository folder.
 
 ```bash
-cd /mnt/c/Javier/Companies/spacetimewave/spacetimewave-org/infrastructure/onprem/scripts/
+cd /mnt/c/Javier/Companies/spacetimewave/spacetimewave-org
 ```
 
 Then create the connector in Ubuntu, run:
 
 ```bash
-bash /mnt/c/Javier/Companies/spacetimewave/spacetimewave-org/infrastructure/onprem/scripts/install-cloudflared.sh
+bash infrastructure/onprem/scripts/install-cloudflared.sh
 ```
 
 The expected output: 
@@ -120,7 +120,7 @@ Keep the WSL distro running: systemd starts `cloudflared` when Ubuntu starts, bu
 This installs Docker Engine, kubectl, and kind. kind runs real Kubernetes nodes as Linux containers; it is Kubernetes, not k3s. The API listener is local to WSL on port 6443. Run in Ubuntu:
 
 ```bash
-bash /mnt/c/Javier/Companies/spacetimewave/spacetimewave-org/infrastructure/onprem/scripts/install-kubernetes.sh
+bash infrastructure/onprem/scripts/install-kubernetes.sh
 ```
 
 If the script reports that Docker group membership changed, close and reopen Ubuntu, then rerun it. Confirm the node is Ready with `kubectl get nodes -o wide`. The Kubernetes API stays bound to WSL localhost on port 6443.
